@@ -25,7 +25,10 @@ class ProjectFileScanner {
     suspend fun findGradleProjects(rootDir: File): List<File> = withContext(Dispatchers.IO) {
         rootDir.listFiles()
             ?.filter { it.isDirectory && !it.name.startsWith(".") }
-            ?.filter { dir -> findModuleBuildFiles(dir).isNotEmpty() }
+            ?.filter { dir ->
+                BuildFileType.entries.any { File(dir, it.fileName).exists() } ||
+                        SettingsGradleFileType.entries.any { File(dir, it.fileName).exists() }
+            }
             ?: emptyList()
     }
 
@@ -39,13 +42,14 @@ class ProjectFileScanner {
             if (!versionCatalogFile.exists()) return@withContext null
             val sizeBytes = versionCatalogFile.length()
 
+            val content = versionCatalogFile.readText()
             val versionCatalogFileInfo = VersionCatalogFileInfo(
                 name = versionCatalogFile.name,
                 path = versionCatalogFile.absolutePath,
                 sizeReadable = FolderFileUtils.formatSize(sizeBytes),
                 sizeBytes = sizeBytes,
-                content = versionCatalogFile.readText(),
-                readLines = versionCatalogFile.readLines(),
+                content = content,
+                readLines = content.lines(),
                 file = versionCatalogFile
             )
             AppLogger.d(tag = tag) { "Found version catalog." }
@@ -59,9 +63,13 @@ class ProjectFileScanner {
         withContext(Dispatchers.IO) {
             AppLogger.d(tag = tag) { "Finding build files" }
 
+            val skippedDirs = setOf("build", "src", "node_modules")
             val moduleDirs = projectDir.walkTopDown()
                 .maxDepth(4)
-                .filter { it.isDirectory && !it.name.startsWith(".") }
+                .onEnter { dir ->
+                    dir == projectDir || (!dir.name.startsWith(".") && dir.name !in skippedDirs)
+                }
+                .filter { it.isDirectory }
                 .toList()
             // Find module build files
             val buildFiles = moduleDirs.flatMap { moduleDir ->
@@ -72,14 +80,15 @@ class ProjectFileScanner {
                         val relativePath = moduleDir.relativeTo(projectDir).path
                         val moduleName =
                             relativePath.replace(File.separatorChar, ':').ifEmpty { moduleDir.name }
+                        val content = file.readText()
 
                         ModuleBuildFileInfo(
                             path = file.absolutePath,
                             type = buildFileType,
                             sizeReadable = FolderFileUtils.formatSize(sizeBytes),
                             sizeBytes = sizeBytes,
-                            content = file.readText(),
-                            readLines = file.readLines(),
+                            content = content,
+                            readLines = content.lines(),
                             file = file,
                             moduleName = moduleName,
                             isRootBuildFile = moduleDir == projectDir,
@@ -279,14 +288,12 @@ class ProjectFileScanner {
             }
             try {
                 projectDir.walkTopDown()
+                    .onEnter { dir ->
+                        dir == projectDir || (!dir.name.startsWith(".") && dir.name != "build" && dir.name != "node_modules")
+                    }
                     .filter { file ->
                         file.isFile &&
-                                !file.absolutePath.contains("/.gradle/") &&
-                                !file.absolutePath.contains("\\.gradle\\") &&
-                                !file.absolutePath.contains("/build/") &&
-                                !file.absolutePath.contains("\\build\\") &&
                                 !file.name.startsWith(".") &&
-                                !file.path.contains("/.") && // Exclude hidden folders
                                 file.length() < 10 * 1024 * 1024 // Skip files larger than 10MB
                     }
                     .forEach { file ->

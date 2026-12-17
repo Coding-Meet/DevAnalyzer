@@ -1,6 +1,6 @@
 [versions]
 # Core Kotlin
-kotlin = "2.4.10"
+kotlin = "2.4.20"
 
 # Coroutines & Serialization & Datetime
 kotlinx-coroutines = "1.11.0"
@@ -8,11 +8,10 @@ kotlinx-serialization = "1.11.0"
 kotlinx-datetime = "0.8.0"
 
 # Compose Multiplatform
-composeMultiplatform = "1.11.1"
-composeHotReload = "1.0.0"
+composeMultiplatform = "1.12.1"
 
 # Androidx Core
-androidx-lifecycle = "2.11.0-beta01"
+androidx-lifecycle = "2.11.0"
 
 # Testing
 junit = "4.13.2"
@@ -21,7 +20,7 @@ junit = "4.13.2"
 androidx-navigation = "2.9.1"
 
 # Material Design
-material3 = "1.11.0-alpha07"
+material3 = "1.12.0-alpha03"
 materialIconsExtended = "1.7.3"
 material3WindowSizeClass = "1.9.0"
 material3-adaptive = "1.2.0"
@@ -79,6 +78,7 @@ androidx-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycl
 
 # Kotlinx
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 
@@ -136,9 +136,9 @@ sentry = { module = "io.sentry:sentry", version.ref = "sentry" }
 posthog-kmp = { group = "com.posthog", name = "posthog-kmp", version.ref = "posthog-kmp" }
 
 [plugins]
-composeHotReload = { id = "org.jetbrains.compose.hot-reload", version.ref = "composeHotReload" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }

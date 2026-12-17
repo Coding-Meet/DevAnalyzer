@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.composeHotReload)
     alias(libs.plugins.kotlinSerialization)
 }
 
@@ -140,6 +139,9 @@ kotlin {
             // Coroutines Swing
             implementation(libs.kotlinx.coroutines.swing)      // Swing dispatcher for desktop UI
 
+        }
+        jvmTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

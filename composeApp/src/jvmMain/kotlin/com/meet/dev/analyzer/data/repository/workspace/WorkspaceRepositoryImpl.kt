@@ -1,18 +1,15 @@
 package com.meet.dev.analyzer.data.repository.workspace
 
-import com.meet.dev.analyzer.data.models.project.Dependency
-import com.meet.dev.analyzer.data.models.project.Plugin
+import com.meet.dev.analyzer.data.models.project.Platform
 import com.meet.dev.analyzer.data.models.project.ProjectOverviewInfo
 import com.meet.dev.analyzer.data.models.workspace.ResourceCategory
 import com.meet.dev.analyzer.data.models.workspace.UnusedResourceItem
 import com.meet.dev.analyzer.data.models.workspace.WorkspaceAnalysisResult
-import com.meet.dev.analyzer.data.models.workspace.WorkspaceDependencyInfo
-import com.meet.dev.analyzer.data.models.workspace.WorkspacePluginInfo
+import com.meet.dev.analyzer.data.repository.project.helpers.DependencyAnalyzer
+import com.meet.dev.analyzer.data.repository.project.helpers.PluginAnalyzer
 import com.meet.dev.analyzer.data.repository.project.helpers.ProjectFileScanner
 import com.meet.dev.analyzer.data.repository.project.helpers.ProjectOverviewAnalyzer
 import com.meet.dev.analyzer.data.repository.project.helpers.VersionCatalogParser
-import com.meet.dev.analyzer.data.repository.project.helpers.DependencyAnalyzer
-import com.meet.dev.analyzer.data.repository.project.helpers.PluginAnalyzer
 import com.meet.dev.analyzer.data.repository.storage.helpers.AndroidSdkAnalyzer
 import com.meet.dev.analyzer.data.repository.storage.helpers.AvdAnalyzer
 import com.meet.dev.analyzer.data.repository.storage.helpers.GradleAnalyzer
@@ -21,8 +18,12 @@ import com.meet.dev.analyzer.utility.crash_report.AppLogger
 import com.meet.dev.analyzer.utility.crash_report.AppLogger.tagName
 import com.meet.dev.analyzer.utility.platform.FolderFileUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 class WorkspaceRepositoryImpl(
     private val projectFileScanner: ProjectFileScanner,
@@ -48,105 +49,95 @@ class WorkspaceRepositoryImpl(
         AppLogger.i(TAG) { "Starting workspace analysis.\nWorkspaces: $workspacePaths\nSDK: $sdkPath\nGradle: $gradleHomePath\nKonan: $konanPath" }
 
         try {
-            // 1. Scan Projects across all workspace directories
-            onProgress(0.1f, "Scanning project folders...")
-            val projectDirs = mutableListOf<File>()
-            workspacePaths.forEach { path ->
-                val workspaceDir = File(path)
-                if (workspaceDir.exists() && workspaceDir.isDirectory) {
-                    projectDirs.addAll(projectFileScanner.findGradleProjects(workspaceDir))
+            coroutineScope {
+                // Start system resource analyzers concurrently while scanning projects
+                val sdkInfoDeferred = async { androidSdkAnalyzer.analyzeAndroidSdkData() }
+                val gradleInfoDeferred = async { gradleAnalyzer.analyzeGradleData() }
+                val konanInfoDeferred = async { konanAnalyzer.analyzeKonanData() }
+                val avdInfoDeferred = async { avdAnalyzer.analyzeAvdData() }
+
+                // 1. Scan Projects across all workspace directories in parallel
+                onProgress(0.1f, "Scanning project folders...")
+                val projectDirs = workspacePaths
+                    .map { File(it) }
+                    .filter { it.exists() && it.isDirectory }
+                    .map { workspaceDir -> async { projectFileScanner.findGradleProjects(workspaceDir) } }
+                    .awaitAll()
+                    .flatten()
+                    .distinctBy { it.canonicalPath }
+
+                val totalProjects = projectDirs.size.coerceAtLeast(1)
+                val completedCount = AtomicInteger(0)
+
+                val projects = projectDirs.map { projectDir ->
+                    async {
+                        val moduleBuildFilesDeferred = async { projectFileScanner.findModuleBuildFiles(projectDir) }
+                        val settingsGradleDeferred = async { projectFileScanner.findSettingsGradleFiles(projectDir) }
+                        val gradleWrapperDeferred = async { projectFileScanner.findGradleWrapperProFile(projectDir) }
+                        val versionCatalogFileDeferred = async { projectFileScanner.findVersionCatalogFile(projectDir) }
+
+                        val moduleBuildFileInfos = moduleBuildFilesDeferred.await()
+                        val settingsGradleFileInfo = settingsGradleDeferred.await()
+                        val gradleWrapperPropertiesFileInfo = gradleWrapperDeferred.await()
+                        val versionCatalogFileInfo = versionCatalogFileDeferred.await()
+
+                        val versionCatalog = versionCatalogParser.findVersionCatalog(versionCatalogFileInfo)
+
+                        val overview = projectOverviewAnalyzer.findProjectOverviewInfo(
+                            projectDir = projectDir,
+                            settingsGradleFileInfo = settingsGradleFileInfo,
+                            gradleWrapperPropertiesFileInfo = gradleWrapperPropertiesFileInfo,
+                            versionCatalog = versionCatalog,
+                            moduleBuildFileInfos = moduleBuildFileInfos
+                        )
+
+                        val done = completedCount.incrementAndGet()
+                        val progressVal = 0.1f + (0.5f * (done.toFloat() / totalProjects))
+                        onProgress(progressVal, "Analyzing project: ${projectDir.name}")
+                        overview
+                    }
+                }.awaitAll()
+
+                val usedCompileSdks = mutableSetOf<String>()
+                val usedMinSdks = mutableSetOf<String>()
+                val usedTargetSdks = mutableSetOf<String>()
+                val usedBuildTools = mutableSetOf<String>()
+                val usedGradleVersions = mutableSetOf<String>()
+                val usedKotlinVersions = mutableSetOf<String>()
+                val usedNdkVersions = mutableSetOf<String>()
+                val usedCmakeVersions = mutableSetOf<String>()
+                val usedJdkVersions = mutableSetOf<String>()
+
+                projects.forEach { overview ->
+                    overview.compileSdkVersion?.let { usedCompileSdks.add(it) }
+                    overview.minSdkVersion?.let { usedMinSdks.add(it) }
+                    overview.targetSdkVersion?.let { usedTargetSdks.add(it) }
+                    overview.buildToolsSdk?.let { usedBuildTools.add(it) }
+                    overview.gradleVersion?.let { usedGradleVersions.add(it) }
+                    overview.kotlinVersion?.let { usedKotlinVersions.add(it) }
+                    overview.ndkVersion?.let { usedNdkVersions.add(it) }
+                    overview.cmakeVersion?.let { usedCmakeVersions.add(it) }
+                    overview.jdkVersion?.let { usedJdkVersions.add(it) }
                 }
-            }
-            val totalProjects = projectDirs.size.coerceAtLeast(1)
 
-            val projects = mutableListOf<ProjectOverviewInfo>()
-            val usedCompileSdks = mutableSetOf<String>()
-            val usedMinSdks = mutableSetOf<String>()
-            val usedTargetSdks = mutableSetOf<String>()
-            val usedBuildTools = mutableSetOf<String>()
-            val usedGradleVersions = mutableSetOf<String>()
-            val usedKotlinVersions = mutableSetOf<String>()
-            val usedNdkVersions = mutableSetOf<String>()
-            val usedCmakeVersions = mutableSetOf<String>()
-            val usedJdkVersions = mutableSetOf<String>()
-
-//            val gradleModulesInfo = gradleAnalyzer.getGradleModulesInfo()
-//            val rawDepsList = mutableListOf<Pair<String, Dependency>>()
-//            val rawPluginsList = mutableListOf<Pair<String, Plugin>>()
-
-            projectDirs.forEachIndexed { index, projectDir ->
-                val progressVal = 0.1f + (0.5f * (index.toFloat() / totalProjects))
-                onProgress(progressVal, "Analyzing project: ${projectDir.name}")
-
-                val moduleBuildFileInfos = projectFileScanner.findModuleBuildFiles(projectDir)
-                val settingsGradleFileInfo = projectFileScanner.findSettingsGradleFiles(projectDir)
-                val gradleWrapperPropertiesFileInfo =
-                    projectFileScanner.findGradleWrapperProFile(projectDir)
-                val versionCatalogFileInfo = projectFileScanner.findVersionCatalogFile(projectDir)
-
-                val versionCatalog = versionCatalogParser.findVersionCatalog(versionCatalogFileInfo)
-
-                val overview = projectOverviewAnalyzer.findProjectOverviewInfo(
-                    projectDir = projectDir,
-                    settingsGradleFileInfo = settingsGradleFileInfo,
-                    gradleWrapperPropertiesFileInfo = gradleWrapperPropertiesFileInfo,
-                    versionCatalog = versionCatalog,
-                    moduleBuildFileInfos = moduleBuildFileInfos
-                )
-
-                projects.add(overview)
-
-                overview.compileSdkVersion?.let {
-                    usedCompileSdks.add(it)
-                    // Auto-infer primary build-tools version matching compileSdk
-                    usedBuildTools.add("$it.0.0")
+                AppLogger.i(TAG) {
+                    "Active project stats:\n" +
+                            "Compile SDKs: $usedCompileSdks\n" +
+                            "Build Tools: $usedBuildTools\n" +
+                            "Gradle: $usedGradleVersions\n" +
+                            "Kotlin: $usedKotlinVersions\n" +
+                            "NDK: $usedNdkVersions\n" +
+                            "CMake: $usedCmakeVersions\n" +
+                            "JDK: $usedJdkVersions"
                 }
-                overview.minSdkVersion?.let { usedMinSdks.add(it) }
-                overview.targetSdkVersion?.let { usedTargetSdks.add(it) }
-                overview.buildToolsSdk?.let { usedBuildTools.add(it) }
-                overview.gradleVersion?.let { usedGradleVersions.add(it) }
-                overview.kotlinVersion?.let { usedKotlinVersions.add(it) }
-                overview.ndkVersion?.let { usedNdkVersions.add(it) }
-                overview.cmakeVersion?.let { usedCmakeVersions.add(it) }
-                overview.jdkVersion?.let { usedJdkVersions.add(it) }
-//
-//                try {
-//                    val plugins = pluginAnalyzer.findPlugin(
-//                        moduleBuildFileInfos = moduleBuildFileInfos,
-//                        versionCatalog = versionCatalog,
-//                        gradleModulesInfo = gradleModulesInfo
-//                    )
-//                    plugins.forEach { rawPluginsList.add(overview.projectName to it) }
-//
-//                    val dependencies = dependencyAnalyzer.findDependencies(
-//                        moduleBuildFileInfos = moduleBuildFileInfos,
-//                        versionCatalog = versionCatalog,
-//                        gradleModulesInfo = gradleModulesInfo
-//                    )
-//                    dependencies.forEach { rawDepsList.add(overview.projectName to it) }
-//                } catch (e: Exception) {
-//                    AppLogger.e(TAG, e) { "Failed to extract dependencies for ${projectDir.name}" }
-//                }
-            }
 
-            AppLogger.i(TAG) {
-                "Active project stats:\n" +
-                        "Compile SDKs: $usedCompileSdks\n" +
-                        "Build Tools: $usedBuildTools\n" +
-                        "Gradle: $usedGradleVersions\n" +
-                        "Kotlin: $usedKotlinVersions\n" +
-                        "NDK: $usedNdkVersions\n" +
-                        "CMake: $usedCmakeVersions\n" +
-                        "JDK: $usedJdkVersions"
-            }
+                // 2. Scan Local System Resources
+                val unusedResources = mutableListOf<UnusedResourceItem>()
+                val activeResources = mutableListOf<UnusedResourceItem>()
 
-            // 2. Scan Local System Resources
-            val unusedResources = mutableListOf<UnusedResourceItem>()
-            val activeResources = mutableListOf<UnusedResourceItem>()
-
-            // 2.a Android SDK Platforms
-            onProgress(0.6f, "Scanning installed Android SDK Platforms...")
-            val sdkInfo = androidSdkAnalyzer.analyzeAndroidSdkData()
+                // 2.a Android SDK Platforms
+                onProgress(0.6f, "Scanning installed Android SDK Platforms...")
+                val sdkInfo = sdkInfoDeferred.await()
             val apiRegex = Regex("""android-(\d+)""")
             sdkInfo.platformInfo.platforms.forEach { item ->
                 val apiVal = apiRegex.find(item.name)?.groupValues?.get(1)
@@ -208,7 +199,7 @@ class WorkspaceRepositoryImpl(
 
             // 2.c Gradle Wrappers & Version-specific Caches
             onProgress(0.8f, "Scanning Gradle wrapper cache...")
-            val gradleInfo = gradleAnalyzer.analyzeGradleData()
+            val gradleInfo = gradleInfoDeferred.await()
             gradleInfo.wrapperInfo.wrapperItems.forEach { item ->
                 val version = item.version
                 val isUsed = usedGradleVersions.contains(version)
@@ -267,13 +258,20 @@ class WorkspaceRepositoryImpl(
 
             // 2.e Kotlin Native Compilers
             onProgress(0.9f, "Scanning Kotlin Native cache...")
-            val konanInfo = konanAnalyzer.analyzeKonanData()
+            val konanInfo = konanInfoDeferred.await()
             konanInfo.kotlinNativeInfo.kotlinNativeItems.forEach { item ->
                 val version = item.version ?: "Unknown"
-                val isUsed = usedKotlinVersions.contains(version)
-                val usingProjects = if (isUsed) {
-                    projects.filter { it.kotlinVersion == version }.map { it.projectName }
-                } else emptyList()
+                val usingProjects = projects
+                    .filter { projectOverviewInfo ->
+                        projectOverviewInfo.kotlinVersion == version &&
+                                projectOverviewInfo.platformList.any {
+                                    it == Platform.iOS
+                                }
+                    }
+                    .map { it.projectName }
+
+                val isUsed = usingProjects.isNotEmpty()
+
                 val resource = UnusedResourceItem(
                     name = "Kotlin Native Compiler $version",
                     version = version,
@@ -283,9 +281,13 @@ class WorkspaceRepositoryImpl(
                     sizeFormatted = item.sizeReadable,
                     usedByProjects = usingProjects
                 )
-                if (isUsed) activeResources.add(resource) else unusedResources.add(resource)
-            }
 
+                if (isUsed) {
+                    activeResources.add(resource)
+                } else {
+                    unusedResources.add(resource)
+                }
+            }
             // 2.f Android SDK NDK Versions
             onProgress(0.92f, "Scanning Android SDK NDK versions...")
             sdkInfo.ndkInfo.ndkItems.forEach { item ->
@@ -353,7 +355,7 @@ class WorkspaceRepositoryImpl(
 
             // 2.i Android Virtual Devices
             onProgress(0.97f, "Scanning Android Virtual Devices...")
-            val avdInfo = avdAnalyzer.analyzeAvdData()
+            val avdInfo = avdInfoDeferred.await()
             avdInfo.avdItemList.forEach { item ->
                 unusedResources.add(
                     UnusedResourceItem(
@@ -409,25 +411,33 @@ class WorkspaceRepositoryImpl(
             onProgress(0.87f, "Scanning Gradle JDKs...")
             gradleInfo.jdkInfo.jdkItems.forEach { item ->
                 val version = item.name
-                val isUsed = usedJdkVersions.any { usedVer ->
-                    version.contains(usedVer) || usedVer.contains(version)
-                }
-                val usingProjects = if (isUsed) {
-                    projects.filter {
-                        it.jdkVersion != null && (version.contains(it.jdkVersion) || it.jdkVersion.contains(version))
-                    }.map { it.projectName }
-                } else emptyList()
+
+                val usingProjects = projects
+                    .filter { project ->
+                        project.jdkVersion != null &&
+                                (version.contains(project.jdkVersion) ||
+                                                project.jdkVersion.contains(version)
+                                        )
+                    }
+                    .map { it.projectName }
+
+                val isUsed = usingProjects.isNotEmpty()
 
                 val resource = UnusedResourceItem(
-                    name = "Gradle Toolchain JDK ${item.name}",
-                    version = item.name,
+                    name = "Gradle Toolchain JDK $version",
+                    version = version,
                     category = ResourceCategory.GRADLE_JDK,
                     path = item.path,
                     sizeBytes = item.sizeBytes,
                     sizeFormatted = item.sizeReadable,
                     usedByProjects = usingProjects
                 )
-                if (isUsed) activeResources.add(resource) else unusedResources.add(resource)
+
+                if (isUsed) {
+                    activeResources.add(resource)
+                } else {
+                    unusedResources.add(resource)
+                }
             }
 
             // 2.m Other Gradle Caches & Temp Files
@@ -483,13 +493,12 @@ class WorkspaceRepositoryImpl(
 //            }.sortedBy { it.id.lowercase() }
 
             onProgress(1f, "Analysis Complete")
-            WorkspaceAnalysisResult(
-                projects = projects,
-                unusedResources = unusedResources.sortedByDescending { it.sizeBytes },
-                activeResources = activeResources.sortedByDescending { it.sizeBytes },
-//                workspaceDependencies = aggregatedDeps,
-//                workspacePlugins = aggregatedPlugins
-            )
+                WorkspaceAnalysisResult(
+                    projects = projects,
+                    unusedResources = unusedResources.sortedByDescending { it.sizeBytes },
+                    activeResources = activeResources.sortedByDescending { it.sizeBytes },
+                )
+            }
         } catch (e: Exception) {
             AppLogger.e(TAG, e) { "Error analyzing workspace" }
             WorkspaceAnalysisResult(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())

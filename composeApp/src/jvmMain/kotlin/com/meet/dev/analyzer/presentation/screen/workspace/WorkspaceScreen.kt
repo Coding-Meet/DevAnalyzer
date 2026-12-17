@@ -201,17 +201,19 @@ fun WorkspaceScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Left Pane: Detected Projects (40%)
-                    DetectedProjectsPane(
-                        uiState = uiState,
-                        onIntent = viewModel::handleIntent,
-                        modifier = Modifier.weight(0.4f)
-                    )
+                    // Left Pane: Detected Projects (40% if visible)
+                    if (uiState.isDetectedProjectsPaneVisible) {
+                        DetectedProjectsPane(
+                            uiState = uiState,
+                            onIntent = viewModel::handleIntent,
+                            modifier = Modifier.weight(0.4f)
+                        )
+                    }
 
-                    // Right Pane: Tabbed Content (60%)
+                    // Right Pane: Content (60% or 100% if left pane is hidden)
                     Column(
                         modifier = Modifier
-                            .weight(0.6f)
+                            .weight(if (uiState.isDetectedProjectsPaneVisible) 0.6f else 1f)
                             .fillMaxHeight()
                     ) {
 //                        SecondaryTabRow(

@@ -8,6 +8,9 @@ import com.meet.dev.analyzer.utility.crash_report.AppLogger.tagName
 import com.meet.dev.analyzer.utility.platform.FolderFileUtils.calculateFolderSize
 import com.meet.dev.analyzer.utility.platform.FolderFileUtils.formatSize
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -46,38 +49,31 @@ class CleanBuildRepositoryImpl : CleanBuildRepository {
                     return@forEach
                 }
 
-                val modules = mutableListOf<ModuleBuild>()
+                // Find all build folders using recursive search
+                val buildFolders = findBuildFolders(projectDir)
 
-                // Root build
-                val rootBuildDir = File(projectDir, "build")
-                if (rootBuildDir.exists()) {
-                    val size = calculateFolderSize(rootBuildDir, false)
-                    modules.add(
-                        ModuleBuild(
-                            moduleName = projectDir.name,
-                            projectName = null,
-                            path = rootBuildDir.absolutePath,
-                            sizeBytes = size,
-                            sizeFormatted = formatSize(size)
-                        )
-                    )
-                }
+                val modules = coroutineScope {
+                    buildFolders.map { buildDir ->
+                        async {
+                            val moduleDir = buildDir.parentFile
+                            val isRootBuild = moduleDir == projectDir
+                            val relativePath = moduleDir.relativeTo(projectDir).path
+                            val moduleName = if (isRootBuild) {
+                                projectDir.name
+                            } else {
+                                relativePath.replace(File.separatorChar, ':')
+                            }
 
-                // Module builds
-                projectDir.listFiles()?.forEach { moduleDir ->
-                    val buildDir = File(moduleDir, "build")
-                    if (buildDir.exists()) {
-                        val size = calculateFolderSize(buildDir, false)
-                        modules.add(
+                            val size = calculateFolderSize(buildDir, false)
                             ModuleBuild(
-                                moduleName = moduleDir.name,
-                                projectName = projectDir.name,
+                                moduleName = moduleName,
+                                projectName = if (isRootBuild) null else projectDir.name,
                                 path = buildDir.absolutePath,
                                 sizeBytes = size,
                                 sizeFormatted = formatSize(size)
                             )
-                        )
-                    }
+                        }
+                    }.awaitAll()
                 }
 
                 if (modules.isNotEmpty()) {
@@ -105,6 +101,26 @@ class CleanBuildRepositoryImpl : CleanBuildRepository {
         }
     }
 
+    private fun findBuildFolders(projectDir: File): List<File> {
+        val buildFolders = mutableListOf<File>()
+        val skippedDirs = setOf("src", "gradle", "node_modules", "iosApp")
+
+        projectDir.walkTopDown()
+            .maxDepth(4)
+            .onEnter { dir ->
+                when {
+                    dir.name == "build" -> {
+                        buildFolders.add(dir)
+                        false
+                    }
+                    dir != projectDir && (dir.name.startsWith(".") || dir.name in skippedDirs) -> false
+                    else -> true
+                }
+            }
+            .forEach { _ -> }
+
+        return buildFolders
+    }
 
     override suspend fun deleteBuildFolder(path: String): Pair<Boolean, String?> {
         return try {

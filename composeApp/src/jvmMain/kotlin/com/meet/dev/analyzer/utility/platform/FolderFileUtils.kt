@@ -17,14 +17,19 @@ object FolderFileUtils {
         AppLogger.d(TAG) { "Calculating size for: ${file.absolutePath}" }
 
         if (!file.exists()) return 0L
-        if (file.isFile) return file.length()
-        val path = file.path
+        val targetFile = try {
+            file.canonicalFile
+        } catch (_: Exception) {
+            file
+        }
+        if (targetFile.isFile) return targetFile.length()
+        val path = targetFile.path
 
         return if (isCommend) {
             try {
                 when {
                     getDesktopOS().isWindows() -> {
-                        val bytes = file.walkTopDown().map { it.length() }.sum()
+                        val bytes = targetFile.walkTopDown().map { it.length() }.sum()
 
 //                        // 🪟 Windows - PowerShell method in cmd very slow in window
 //                        val command = listOf(
@@ -57,7 +62,7 @@ object FolderFileUtils {
                     }
                 } ?: run {
                     // Fallback: Walk through all files
-                    val bytes = file.walkTopDown().map { it.length() }.sum()
+                    val bytes = targetFile.walkTopDown().map { it.length() }.sum()
                     AppLogger.d(TAG) { "Fallback walkTopDown method used: $bytes bytes" }
                     bytes
                 }
@@ -69,7 +74,7 @@ object FolderFileUtils {
                 0L
             }
         } else {
-            val bytes = file.walkTopDown().map { it.length() }.sum()
+            val bytes = targetFile.walkTopDown().map { it.length() }.sum()
             AppLogger.d(TAG) { "Fallback walkTopDown method used: $bytes bytes" }
             bytes
         }

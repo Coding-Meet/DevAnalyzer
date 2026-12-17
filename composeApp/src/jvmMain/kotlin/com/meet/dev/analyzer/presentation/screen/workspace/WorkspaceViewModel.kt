@@ -109,6 +109,9 @@ class WorkspaceViewModel(
             WorkspaceIntent.OnToggleSelectionPanel -> {
                 _uiState.update { it.copy(isSelectionPanelExpanded = !it.isSelectionPanelExpanded) }
             }
+            WorkspaceIntent.OnToggleDetectedProjectsPane -> {
+                _uiState.update { it.copy(isDetectedProjectsPaneVisible = !it.isDetectedProjectsPaneVisible) }
+            }
             WorkspaceIntent.OnSelectRecommended -> {
                 _uiState.update { state ->
                     state.copy(

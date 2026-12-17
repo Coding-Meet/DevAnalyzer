@@ -1,4 +1,4 @@
-package com.meet.dev.analyzer.presentation.screen.app
+package com.meet.dev.analyzer.presentation.screen.app.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.meet.dev.analyzer.presentation.screen.app.UpdateDialogState
 import java.awt.Cursor
 
 @Composable

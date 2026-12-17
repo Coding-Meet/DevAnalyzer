@@ -20,7 +20,7 @@ import com.meet.dev.analyzer.di.initKoin
 import com.meet.dev.analyzer.presentation.navigation.AppNavigation
 import com.meet.dev.analyzer.presentation.screen.app.AppUiIntent
 import com.meet.dev.analyzer.presentation.screen.app.AppViewModel
-import com.meet.dev.analyzer.presentation.screen.app.UpdateDialog
+import com.meet.dev.analyzer.presentation.screen.app.components.UpdateDialog
 import com.meet.dev.analyzer.presentation.screen.app.UpdateDialogState
 import com.meet.dev.analyzer.presentation.theme.DevAnalyzerTheme
 import com.meet.dev.analyzer.utility.analytics.AnalyticsEvent
