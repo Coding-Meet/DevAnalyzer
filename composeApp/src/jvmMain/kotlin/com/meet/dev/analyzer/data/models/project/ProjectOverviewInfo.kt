@@ -15,7 +15,15 @@ data class ProjectOverviewInfo(
     val isMultiModule: Boolean,
     val ndkVersion: String?,
     val cmakeVersion: String?,
-    val platformList: List<String>,
+    val platformList: List<Platform>,
     val jdkVersion: String?,
     val buildDsl: String?,
 )
+enum class Platform(val text : String) {
+    Android("Android"),
+    JVM("JVM"),
+    JS("JS"),
+    Wasm("Wasm"),
+    iOS("iOS"),
+    Server("Server")
+}

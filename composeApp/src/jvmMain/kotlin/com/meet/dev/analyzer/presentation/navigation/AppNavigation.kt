@@ -23,14 +23,36 @@ import com.meet.dev.analyzer.presentation.screen.setting.SettingsScreen
 import com.meet.dev.analyzer.presentation.screen.splash.SplashScreen
 import com.meet.dev.analyzer.presentation.screen.storage.StorageAnalyzerScreen
 import com.meet.dev.analyzer.presentation.screen.workspace.WorkspaceScreen
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 @Composable
 fun AppNavigation(
     isDarkMode: Boolean,
     onThemeChange: () -> Unit,
+    deepLinkFlow: Flow<String> = emptyFlow(),
     updateDialogWithNavigation: @Composable (NavigationItem?) -> Unit
 ) {
     val navController = rememberNavController()
+
+    LaunchedEffect(deepLinkFlow) {
+        deepLinkFlow.collect { uri ->
+            val targetRoute: AppRoute? = when {
+                uri.contains("project", ignoreCase = true) -> AppRoute.ProjectAnalyzer
+                uri.contains("storage", ignoreCase = true) -> AppRoute.StorageAnalyzer
+                uri.contains("clean", ignoreCase = true) -> AppRoute.CleanBuild
+                uri.contains("workspace", ignoreCase = true) -> AppRoute.Workspace
+                uri.contains("setting", ignoreCase = true) -> AppRoute.Settings
+                else -> null
+            }
+            if (targetRoute != null) {
+                navController.navigate(targetRoute) {
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+        }
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
 
     val currentNavigationItem by remember(navBackStackEntry) {

@@ -37,6 +37,7 @@ data class WorkspaceUiState(
 
     val error: String? = null,
     val isSelectionPanelExpanded: Boolean = true,
+    val isDetectedProjectsPaneVisible: Boolean = true,
     val lastSubmittedReviewVersion: Flow<String>,
 
     val workspaceDependencies: List<WorkspaceDependencyInfo> = emptyList(),

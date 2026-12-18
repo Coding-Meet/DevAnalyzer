@@ -24,6 +24,7 @@ sealed interface SettingsUiIntent {
     data class ToggleCrashReporting(val enabled: Boolean) : SettingsUiIntent
     data class ToggleLocalLogs(val enabled: Boolean) : SettingsUiIntent
     data class ToggleAnalytics(val enabled: Boolean) : SettingsUiIntent
+    data class ToggleSystemAccentColor(val enabled: Boolean) : SettingsUiIntent
 
     data object ShowCrashLogDialog : SettingsUiIntent
     data object DismissCrashLogDialog : SettingsUiIntent

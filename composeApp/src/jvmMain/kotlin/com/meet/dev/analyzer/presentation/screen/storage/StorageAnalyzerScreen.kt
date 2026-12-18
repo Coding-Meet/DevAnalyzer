@@ -34,6 +34,7 @@ import com.meet.dev.analyzer.presentation.screen.storage.components.IdeInfoTabCo
 import com.meet.dev.analyzer.presentation.screen.storage.components.KotlinNativeJdkTabContent
 import com.meet.dev.analyzer.presentation.screen.storage.components.LibrariesTabContent
 import com.meet.dev.analyzer.presentation.screen.storage.components.OverviewTabContent
+import com.meet.dev.analyzer.utility.ui.ObserveScanFeedback
 import com.meet.dev.analyzer.utility.ui.StorageAnalyzerTabs
 import org.koin.compose.viewmodel.koinViewModel
 import java.awt.Cursor
@@ -46,6 +47,13 @@ fun StorageAnalyzerScreen(
         viewModelStoreOwner = parentEntry
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ObserveScanFeedback(
+        isScanning = uiState.isScanning,
+        progress = uiState.scanProgress,
+        scanName = "Storage Scan",
+        hasError = uiState.error != null,
+    )
 
     LaunchedEffect(Unit) {
         viewModel.handleIntent(StorageAnalyzerIntent.TrackStorageAnalyzerOpened)

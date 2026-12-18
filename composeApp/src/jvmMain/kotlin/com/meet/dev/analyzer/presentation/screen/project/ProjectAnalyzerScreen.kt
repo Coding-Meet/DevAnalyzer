@@ -35,6 +35,7 @@ import com.meet.dev.analyzer.presentation.screen.project.components.PluginsTabCo
 import com.meet.dev.analyzer.presentation.screen.project.components.ProjectFilesTabContent
 import com.meet.dev.analyzer.presentation.screen.project.components.ProjectOverviewTabContent
 import com.meet.dev.analyzer.presentation.screen.project.components.ProjectSelectionSection
+import com.meet.dev.analyzer.utility.ui.ObserveScanFeedback
 import com.meet.dev.analyzer.utility.ui.ProjectScreenTabs
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
@@ -57,6 +58,13 @@ fun ProjectAnalyzerScreen(
     LaunchedEffect(Unit) {
         viewModel.handleIntent(ProjectAnalyzerIntent.TrackProjectAnalyzerOpened)
     }
+
+    ObserveScanFeedback(
+        isScanning = uiState.isScanning,
+        progress = uiState.scanProgress,
+        scanName = "Project Analysis",
+        hasError = uiState.error != null,
+    )
 
     // Directory picker launcher
     val directoryPickerLauncher = rememberDirectoryPickerLauncher(

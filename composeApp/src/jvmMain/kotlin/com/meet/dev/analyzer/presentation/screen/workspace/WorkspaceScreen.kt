@@ -49,6 +49,7 @@ import com.meet.dev.analyzer.presentation.screen.workspace.components.WorkspaceR
 import com.meet.dev.analyzer.presentation.screen.workspace.components.WorkspaceSelectionSection
 import com.meet.dev.analyzer.utility.crash_report.CustomProperties
 import com.meet.dev.analyzer.utility.platform.FolderFileUtils
+import com.meet.dev.analyzer.utility.ui.ObserveScanFeedback
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
 import io.github.vinceglb.filekit.path
@@ -70,6 +71,13 @@ fun WorkspaceScreen(
     LaunchedEffect(Unit) {
         viewModel.handleIntent(WorkspaceIntent.TrackWorkspaceAnalyzerOpened)
     }
+
+    ObserveScanFeedback(
+        isScanning = uiState.isAnalyzing,
+        progress = uiState.scanProgress,
+        scanName = "Workspace Analysis",
+        hasError = uiState.error != null,
+    )
 
     val lastSubmittedVersion by uiState.lastSubmittedReviewVersion.collectAsStateWithLifecycle(
         initialValue = ""
@@ -201,17 +209,19 @@ fun WorkspaceScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Left Pane: Detected Projects (40%)
-                    DetectedProjectsPane(
-                        uiState = uiState,
-                        onIntent = viewModel::handleIntent,
-                        modifier = Modifier.weight(0.4f)
-                    )
+                    // Left Pane: Detected Projects (40% if visible)
+                    if (uiState.isDetectedProjectsPaneVisible) {
+                        DetectedProjectsPane(
+                            uiState = uiState,
+                            onIntent = viewModel::handleIntent,
+                            modifier = Modifier.weight(0.4f)
+                        )
+                    }
 
-                    // Right Pane: Tabbed Content (60%)
+                    // Right Pane: Content (60% or 100% if left pane is hidden)
                     Column(
                         modifier = Modifier
-                            .weight(0.6f)
+                            .weight(if (uiState.isDetectedProjectsPaneVisible) 0.6f else 1f)
                             .fillMaxHeight()
                     ) {
 //                        SecondaryTabRow(

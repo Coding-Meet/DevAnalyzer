@@ -10,6 +10,8 @@ import com.meet.dev.analyzer.data.repository.storage.helpers.GradleAnalyzer
 import com.meet.dev.analyzer.utility.crash_report.AppLogger
 import com.meet.dev.analyzer.utility.crash_report.AppLogger.tagName
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -33,73 +35,77 @@ class ProjectAnalyzerRepositoryImpl(
 
         updateProgress(0.1f, "Finding build files...")
 
-        val moduleBuildFileInfos =
-            fileScanner.findModuleBuildFiles(projectDir = projectDir)
+        coroutineScope {
+            val moduleBuildFilesDeferred = async { fileScanner.findModuleBuildFiles(projectDir = projectDir) }
+            val settingsGradleDeferred = async { fileScanner.findSettingsGradleFiles(projectDir = projectDir) }
+            val propertiesDeferred = async { fileScanner.findPropertiesFiles(projectDir = projectDir) }
+            val gradleWrapperDeferred = async { fileScanner.findGradleWrapperProFile(projectDir = projectDir) }
+            val versionCatalogFileDeferred = async { fileScanner.findVersionCatalogFile(projectDir = projectDir) }
+            val gradleModulesDeferred = async { gradleAnalyzer.getGradleModulesInfo() }
+            val projectFilesDeferred = async { fileScanner.findProjectFiles(projectDir) }
 
-        val settingsGradleFileInfo =
-            fileScanner.findSettingsGradleFiles(projectDir = projectDir)
+            val moduleBuildFileInfos = moduleBuildFilesDeferred.await()
+            val settingsGradleFileInfo = settingsGradleDeferred.await()
+            val propertiesFileInfo = propertiesDeferred.await()
+            val gradleWrapperPropertiesFileInfo = gradleWrapperDeferred.await()
+            val versionCatalogFileInfo = versionCatalogFileDeferred.await()
 
-        val propertiesFileInfo =
-            fileScanner.findPropertiesFiles(projectDir = projectDir)
+            updateProgress(0.3f, "Analyzing modules...")
+            val versionCatalog =
+                versionCatalogParser.findVersionCatalog(versionCatalogFileInfo = versionCatalogFileInfo)
 
-        val gradleWrapperPropertiesFileInfo =
-            fileScanner.findGradleWrapperProFile(projectDir = projectDir)
+            val projectOverviewInfo =
+                projectOverviewAnalyzer.findProjectOverviewInfo(
+                    projectDir = projectDir,
+                    settingsGradleFileInfo = settingsGradleFileInfo,
+                    gradleWrapperPropertiesFileInfo = gradleWrapperPropertiesFileInfo,
+                    versionCatalog = versionCatalog,
+                    moduleBuildFileInfos = moduleBuildFileInfos
+                )
 
-        val versionCatalogFileInfo =
-            fileScanner.findVersionCatalogFile(projectDir = projectDir)
+            updateProgress(0.5f, "Analyzing plugins and dependencies...")
+            val gradleModulesInfo = gradleModulesDeferred.await()
+            val pluginsDeferred = async {
+                pluginAnalyzer.findPlugin(
+                    moduleBuildFileInfos = moduleBuildFileInfos,
+                    versionCatalog = versionCatalog,
+                    gradleModulesInfo = gradleModulesInfo,
+                )
+            }
+            val dependenciesDeferred = async {
+                dependencyAnalyzer.findDependencies(
+                    moduleBuildFileInfos = moduleBuildFileInfos,
+                    versionCatalog = versionCatalog,
+                    gradleModulesInfo = gradleModulesInfo
+                )
+            }
+            val plugins = pluginsDeferred.await()
+            val dependencies = dependenciesDeferred.await()
 
-        updateProgress(0.3f, "Analyzing modules...")
-        val versionCatalog =
-            versionCatalogParser.findVersionCatalog(versionCatalogFileInfo = versionCatalogFileInfo)
+            updateProgress(0.7f, "Building project info...")
+            val modulesWithDependency =
+                dependencyAnalyzer.addDependencyEachModule(
+                    moduleBuildFileInfos = moduleBuildFileInfos,
+                    plugins = plugins,
+                    dependencies = dependencies
+                )
 
-        val projectOverviewInfo =
-            projectOverviewAnalyzer.findProjectOverviewInfo(
-                projectDir = projectDir,
-                settingsGradleFileInfo = settingsGradleFileInfo,
-                gradleWrapperPropertiesFileInfo = gradleWrapperPropertiesFileInfo,
-                versionCatalog = versionCatalog,
-                moduleBuildFileInfos = moduleBuildFileInfos
-            )
+            val projectFiles = projectFilesDeferred.await()
 
-        updateProgress(0.5f, "Analyzing plugins...")
-        val gradleModulesInfo = gradleAnalyzer.getGradleModulesInfo()
-        val plugins =
-            pluginAnalyzer.findPlugin(
-                moduleBuildFileInfos = moduleBuildFileInfos,
-                versionCatalog = versionCatalog,
-                gradleModulesInfo = gradleModulesInfo,
-            )
-
-        updateProgress(0.7f, "Analyzing dependencies...")
-        val dependencies =
-            dependencyAnalyzer.findDependencies(
-                moduleBuildFileInfos = moduleBuildFileInfos,
-                versionCatalog = versionCatalog,
-                gradleModulesInfo = gradleModulesInfo
-            )
-        val modulesWithDependency =
-            dependencyAnalyzer.addDependencyEachModule(
-                moduleBuildFileInfos = moduleBuildFileInfos,
+            val projectInfo = ProjectInfo(
+                projectOverviewInfo = projectOverviewInfo,
                 plugins = plugins,
-                dependencies = dependencies
+                dependencies = dependencies,
+                moduleBuildFileInfos = modulesWithDependency,
+                settingsGradleFileInfo = settingsGradleFileInfo,
+                propertiesFileInfo = propertiesFileInfo,
+                gradleWrapperPropertiesFileInfo = gradleWrapperPropertiesFileInfo,
+                versionCatalogFileInfo = versionCatalogFileInfo,
+                versionCatalog = versionCatalog,
+                projectFiles = projectFiles,
             )
-        updateProgress(0.8f, "Building project info...")
-
-        val projectFiles = fileScanner.findProjectFiles(projectDir)
-
-        val projectInfo = ProjectInfo(
-            projectOverviewInfo = projectOverviewInfo,
-            plugins = plugins,
-            dependencies = dependencies,
-            moduleBuildFileInfos = modulesWithDependency,
-            settingsGradleFileInfo = settingsGradleFileInfo,
-            propertiesFileInfo = propertiesFileInfo,
-            gradleWrapperPropertiesFileInfo = gradleWrapperPropertiesFileInfo,
-            versionCatalogFileInfo = versionCatalogFileInfo,
-            versionCatalog = versionCatalog,
-            projectFiles = projectFiles,
-        )
-        updateProgress(1f, "Analysis complete")
-        projectInfo
+            updateProgress(1f, "Analysis complete")
+            projectInfo
+        }
     }
 }

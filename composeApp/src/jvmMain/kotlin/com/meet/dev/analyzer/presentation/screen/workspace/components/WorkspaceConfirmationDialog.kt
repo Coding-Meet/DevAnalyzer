@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.materialkolor.ktx.harmonize
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
@@ -209,7 +210,7 @@ fun WorkspaceConfirmationDialog(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         val safetyColor = when (resource.category.safety) {
-                                            CleanupSafety.HIGH -> Color(0xFF49F651)
+                                            CleanupSafety.HIGH -> Color(0xFF49F651).harmonize(MaterialTheme.colorScheme.primary)
                                             CleanupSafety.MEDIUM -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                             CleanupSafety.CAUTION -> MaterialTheme.colorScheme.error
                                         }

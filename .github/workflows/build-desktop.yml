@@ -5,11 +5,15 @@ on:
     tags:
       - 'v*' # Runs on version tags like v1.0.0
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build for ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           # macOS ARM (Apple Silicon)
@@ -36,15 +40,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Setup JDK 21
-        uses: actions/setup-java@v5
+      - name: Setup Nucleus
+        uses: NucleusFramework/Nucleus/.github/actions/setup-nucleus@main
         with:
-          distribution: 'jetbrains'
-          java-version: '21'
-          cache: gradle
+          java-version: '25'
+          packaging-tools: 'true'
 
       - name: Grant execute permission for Gradlew
         if: runner.os != 'Windows'
@@ -78,61 +78,24 @@ jobs:
 
       - name: Build native packages
         shell: bash
-        run: |
-          case "${{ matrix.format }}" in
-            macos-arm|macos-intel)
-              ./gradlew packageReleaseDmg --stacktrace
-              ;;
-            windows)
-              ./gradlew packageReleaseMsi --stacktrace
-              ;;
-            linux)
-              ./gradlew packageReleaseDeb --stacktrace
-              ;;
-          esac
+        run: ./gradlew :composeApp:packageReleaseDistributionForCurrentOS --stacktrace --no-daemon
 
-      # macOS ARM
-      - name: Rename macOS ARM DMG
-        if: matrix.format == 'macos-arm'
-        run: |
-          FILE=$(find composeApp/build/compose/binaries -name "*.dmg" -type f)
-          NEW="DevAnalyzer-${{ env.APP_VERSION }}-macos-arm64.dmg"
-          mv "$FILE" "$(dirname "$FILE")/$NEW"
-
-      # macOS Intel
-      - name: Rename macOS Intel DMG
-        if: matrix.format == 'macos-intel'
-        run: |
-          FILE=$(find composeApp/build/compose/binaries -name "*.dmg" -type f)
-          NEW="DevAnalyzer-${{ env.APP_VERSION }}-macos-x64.dmg"
-          mv "$FILE" "$(dirname "$FILE")/$NEW"
-
-      # Windows
-      - name: Rename Windows MSI
-        if: matrix.format == 'windows'
-        shell: pwsh
-        run: |
-          $file = Get-ChildItem -Recurse -Filter *.msi -Path "composeApp/build/compose/binaries" | Select-Object -First 1
-          $newName = "DevAnalyzer-${{ env.APP_VERSION }}-windows-x64.msi"
-          Rename-Item -Path $file.FullName -NewName $newName
-
-      # Linux
-      - name: Rename Linux DEB
-        if: matrix.format == 'linux'
-        run: |
-          FILE=$(find composeApp/build/compose/binaries -name "*.deb" -type f)
-          NEW="DevAnalyzer-${{ env.APP_VERSION }}-linux-amd64.deb"
-          mv "$FILE" "$(dirname "$FILE")/$NEW"
-
-      # Upload renamed artifacts
+      # Upload artifacts (installers + zip + update feeds)
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.format }}
           path: |
             composeApp/build/compose/binaries/**/dmg/*.dmg
+            composeApp/build/compose/binaries/**/zip/*.zip
+            composeApp/build/compose/binaries/**/nsis/*.exe
             composeApp/build/compose/binaries/**/deb/*.deb
-            composeApp/build/compose/binaries/**/msi/*.msi
+            composeApp/build/compose/binaries/**/appimage/*.AppImage
+            composeApp/build/compose/binaries/**/latest*.yml
+            composeApp/build/compose/binaries/**/dmg/*.yml
+            composeApp/build/compose/binaries/**/nsis/*.yml
+            composeApp/build/compose/binaries/**/appimage/*.yml
+            composeApp/build/compose/binaries/**/deb/*.yml
 
   release:
     name: Create GitHub Release
@@ -153,9 +116,13 @@ jobs:
         with:
           files: |
             artifacts/build-macos-arm/**/*.dmg
+            artifacts/build-macos-arm/**/*.zip
             artifacts/build-macos-intel/**/*.dmg
-            artifacts/build-windows/**/*.msi
+            artifacts/build-macos-intel/**/*.zip
+            artifacts/build-windows/**/*.exe
             artifacts/build-linux/**/*.deb
+            artifacts/build-linux/**/*.AppImage
+            artifacts/**/latest*.yml
           draft: true
           tag_name: ${{ github.ref_name }}
         env:

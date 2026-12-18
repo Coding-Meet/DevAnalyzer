@@ -93,6 +93,7 @@ class SettingsViewModel(
             is SettingsUiIntent.ToggleCrashReporting -> toggleCrashReporting(intent.enabled)
             is SettingsUiIntent.ToggleLocalLogs -> toggleLocalLogs(intent.enabled)
             is SettingsUiIntent.ToggleAnalytics -> toggleAnalytics(intent.enabled)
+            is SettingsUiIntent.ToggleSystemAccentColor -> toggleSystemAccentColor(intent.enabled)
             is SettingsUiIntent.ShowCrashLogDialog -> showCrashLogDialog()
             is SettingsUiIntent.DismissCrashLogDialog -> dismissCrashLogDialog()
 
@@ -123,12 +124,14 @@ class SettingsViewModel(
                 settingsRepository.crashReportingEnabled,
                 settingsRepository.localLogsEnabled,
                 settingsRepository.analyticsEnabled,
+                settingsRepository.useSystemAccentColor,
                 settingsRepository.lastSubmittedReviewVersion
-            ) { crashReportingEnabled, localLogsEnabled, analyticsEnabled, lastSubmittedReviewVersion ->
+            ) { crashReportingEnabled, localLogsEnabled, analyticsEnabled, useSystemAccentColor, lastSubmittedReviewVersion ->
                 SettingsUiState(
                     crashReportingEnabled = crashReportingEnabled,
                     localLogsEnabled = localLogsEnabled,
                     analyticsEnabled = analyticsEnabled,
+                    useSystemAccentColor = useSystemAccentColor,
                     lastSubmittedReviewVersion = lastSubmittedReviewVersion,
                 )
             }.collect {
@@ -250,6 +253,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             settingsRepository.setAnalyticsEnabled(enabled)
             _uiState.update { it.copy(analyticsEnabled = enabled) }
+        }
+    }
+
+    private fun toggleSystemAccentColor(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setUseSystemAccentColor(enabled)
+            _uiState.update { it.copy(useSystemAccentColor = enabled) }
         }
     }
 

@@ -29,12 +29,14 @@ class AppViewModel(
         appPreferenceManager.isOnboardingDone,
         appPreferenceManager.crashReportingEnabled,
         appPreferenceManager.isLocalLogsEnabled,
-    ) { isDarkMode, isOnboardingDone, crashReportingEnabled, isLocalLogsEnabled ->
+        appPreferenceManager.useSystemAccentColor,
+    ) { isDarkMode, isOnboardingDone, crashReportingEnabled, isLocalLogsEnabled, useSystemAccentColor ->
         AppUiState(
             isDarkMode = isDarkMode,
             isOnboardingDone = isOnboardingDone,
             crashReportingEnabled = crashReportingEnabled,
             isLocalLogsEnabled = isLocalLogsEnabled,
+            useSystemAccentColor = useSystemAccentColor,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -109,7 +111,8 @@ class AppViewModel(
                             UpdateDialogState.Available(
                                 version = release.tagName,
                                 releaseNotes = release.body,
-                                htmlUrl = release.htmlUrl
+                                htmlUrl = release.htmlUrl,
+                                isInAppUpdateSupported = updaterRepository.isInAppUpdateSupported(),
                             )
                         } else {
                             UpdateDialogState.UpToDate
@@ -155,6 +158,32 @@ class AppViewModel(
     fun saveWindowPosition(position: WindowPosition) {
         viewModelScope.launch {
             appPreferenceManager.saveWindowPosition(position = position)
+        }
+    }
+
+    fun installUpdate() {
+        val current = updateDialogState as? UpdateDialogState.Available ?: return
+        if (current.isDownloading) return
+        viewModelScope.launch {
+            updateDialogState = current.copy(
+                isDownloading = true,
+                downloadProgress = 0f,
+                downloadError = null,
+            )
+            updaterRepository.downloadAndInstallUpdate { progress ->
+                val active = updateDialogState as? UpdateDialogState.Available
+                if (active != null) {
+                    updateDialogState = active.copy(downloadProgress = progress)
+                }
+            }.onFailure { error ->
+                val active = updateDialogState as? UpdateDialogState.Available
+                if (active != null) {
+                    updateDialogState = active.copy(
+                        isDownloading = false,
+                        downloadError = error.message ?: "Failed to install update",
+                    )
+                }
+            }
         }
     }
 

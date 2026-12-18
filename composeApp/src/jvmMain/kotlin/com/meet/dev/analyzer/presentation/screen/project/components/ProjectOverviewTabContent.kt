@@ -231,7 +231,7 @@ private fun ProjectPlatformsCard(
                     ProjectPill(text = "No platform detected")
                 } else {
                     projectOverviewInfo.platformList.forEach { platform ->
-                        ProjectPill(text = platform)
+                        ProjectPill(text = platform.text)
                     }
                 }
             }

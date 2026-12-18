@@ -1,0 +1,62 @@
+{
+  "reflection": [
+    {
+      "type": "androidx.datastore.preferences.PreferencesProto$PreferenceMap",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "androidx.datastore.preferences.PreferencesProto$PreferenceMap$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "androidx.datastore.preferences.PreferencesProto$PreferenceMap$PreferencesDefaultEntryHolder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "androidx.datastore.preferences.PreferencesProto$Value",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "androidx.datastore.preferences.PreferencesProto$Value$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "androidx.datastore.preferences.PreferencesProto$Value$ValueCase",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "androidx.datastore.preferences.PreferencesProto$StringSet",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "androidx.datastore.preferences.PreferencesProto$StringSet$Builder",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "androidx.datastore.preferences.protobuf.GeneratedMessageLite",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "androidx.datastore.preferences.protobuf.UnsafeUtil",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    }
+  ]
+}

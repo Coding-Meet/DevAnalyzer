@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Settings
@@ -512,6 +513,20 @@ fun SettingsScreenContent(
 
                 HorizontalDivider()
 
+
+                // Appearance
+                SettingsSection(title = "Appearance") {
+                    SwitchSettingItem(
+                        label = "Use System Accent Color",
+                        description = "Adapt app theme colors dynamically to your OS accent color",
+                        checked = settingsUiState.useSystemAccentColor,
+                        icon = Icons.Default.Palette
+                    ) {
+                        onEvent(SettingsUiIntent.ToggleSystemAccentColor(it))
+                    }
+                }
+
+                HorizontalDivider()
 
                 // Diagnostics
                 SettingsSection(title = "Diagnostics") {

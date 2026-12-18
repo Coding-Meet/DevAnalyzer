@@ -27,6 +27,7 @@ sealed interface WorkspaceIntent {
     data class OnProjectHighlight(val projectName: String) : WorkspaceIntent
     data object OnClearHighlights : WorkspaceIntent
     data object OnToggleSelectionPanel : WorkspaceIntent
+    data object OnToggleDetectedProjectsPane : WorkspaceIntent
     data object OnSelectRecommended : WorkspaceIntent
 
     // Analytics event trackers

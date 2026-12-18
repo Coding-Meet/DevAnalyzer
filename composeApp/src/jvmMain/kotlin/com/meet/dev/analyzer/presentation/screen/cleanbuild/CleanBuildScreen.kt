@@ -43,6 +43,7 @@ import com.meet.dev.analyzer.presentation.screen.cleanbuild.components.DeletionP
 import com.meet.dev.analyzer.presentation.screen.cleanbuild.components.ProjectGroupItemLayout
 import com.meet.dev.analyzer.presentation.screen.cleanbuild.components.ProjectsSelectionSection
 import com.meet.dev.analyzer.utility.crash_report.CustomProperties
+import com.meet.dev.analyzer.utility.ui.ObserveScanFeedback
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
 import io.github.vinceglb.filekit.path
@@ -65,6 +66,13 @@ fun CleanBuildScreen(
     LaunchedEffect(Unit) {
         viewModel.handleIntent(CleanBuildIntent.TrackCleanBuildOpened)
     }
+
+    ObserveScanFeedback(
+        isScanning = uiState.isAnalyzing,
+        progress = uiState.scanProgress,
+        scanName = "Clean Build Scan",
+        hasError = uiState.error != null,
+    )
 
     val lastSubmittedVersion by uiState.lastSubmittedReviewVersion.collectAsStateWithLifecycle(
         initialValue = ""

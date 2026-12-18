@@ -915,7 +915,7 @@
     <section class="hero">
         <div class="hero-grid">
             <div class="animate-left">
-                <p class="eyebrow">Compose Multiplatform Desktop App</p>
+                <p class="eyebrow">Compose Multiplatform + Nucleus Desktop App</p>
                 <h1>DevAnalyzer</h1>
                 <p class="hero-copy">
                     Analyze, optimize, and clean your <strong>Android & Multiplatform</strong> development environment from a single desktop application.
@@ -1028,7 +1028,7 @@
                         </svg>
                     </div>
                     <h3>Feedback & Updates</h3>
-                    <p>Submit feature requests directly and receive automatic update notifications via GitHub to stay current.</p>
+                    <p>Submit feature requests directly, get native desktop notifications and tray shortcuts, and install updates in-app with one-click delta downloads.</p>
                 </article>
                 <article class="feature-card">
                     <div class="feature-icon">
@@ -1038,7 +1038,7 @@
                         </svg>
                     </div>
                     <h3>Smart Path Discovery</h3>
-                    <p>Automatically detect JDK, SDK, and IDE installations across custom folders with built-in path validation and one-click reset.</p>
+                    <p>Automatically detect JDK, SDK, and IDE installations across custom folders, validate paths, and toggle live OS accent-color theming.</p>
                 </article>
             </div>
         </div>
@@ -1142,7 +1142,7 @@
                          src="screenshot/setting/img_4_update_dialog.png">
                     <div class="workflow-content">
                         <h3>Stay current</h3>
-                        <p>Release notes and update checks are handled inside the app.</p>
+                        <p>Release notes, update checks, and one-click Install &amp; Restart updates are handled inside the app.</p>
                     </div>
                 </article>
             </div>
@@ -1170,9 +1170,10 @@
                     <label class="detected" for="installer-select">Installer</label>
                     <select class="download-select" id="installer-select">
                         <option value="linux-amd64-deb">Linux amd64 .deb</option>
+                        <option value="linux-amd64-appimage">Linux amd64 .AppImage</option>
                         <option value="macos-arm64-dmg">macOS arm64 .dmg</option>
                         <option value="macos-x64-dmg">macOS x64 .dmg</option>
-                        <option value="windows-x64-msi">Windows x64 .msi</option>
+                        <option value="windows-x64-exe">Windows x64 .exe</option>
                     </select>
                     <a class="button button-primary download-button" data-download-link
                        href="https://github.com/Coding-Meet/DevAnalyzer/releases"
@@ -1266,22 +1267,27 @@
         "linux-amd64-deb": {
             label: "Linux amd64 .deb",
             detect: "Linux",
-            pattern: /DevAnalyzer-[\d.]+-linux-amd64\.deb$/i
+            pattern: /\.deb$/i
+        },
+        "linux-amd64-appimage": {
+            label: "Linux amd64 .AppImage",
+            detect: "Linux AppImage",
+            pattern: /\.AppImage$/i
         },
         "macos-arm64-dmg": {
             label: "macOS arm64 .dmg",
             detect: "macOS Apple Silicon",
-            pattern: /DevAnalyzer-[\d.]+-macos-arm64\.dmg$/i
+            pattern: /(arm64|aarch64).*\.dmg$/i
         },
         "macos-x64-dmg": {
             label: "macOS x64 .dmg",
             detect: "macOS Intel",
-            pattern: /DevAnalyzer-[\d.]+-macos-x64\.dmg$/i
+            pattern: /(x64|x86_64|intel).*\.dmg$/i
         },
-        "windows-x64-msi": {
-            label: "Windows x64 .msi",
+        "windows-x64-exe": {
+            label: "Windows x64 .exe",
             detect: "Windows",
-            pattern: /DevAnalyzer-[\d.]+-windows-x64\.msi$/i
+            pattern: /\.exe$/i
         }
     };
 
@@ -1318,7 +1324,7 @@
         const detectedPlatform = `${highEntropy.platform || ""} ${platform} ${ua}`.toLowerCase();
         const arch = `${highEntropy.architecture || ""} ${ua}`.toLowerCase();
 
-        if (detectedPlatform.includes("win")) return "windows-x64-msi";
+        if (detectedPlatform.includes("win")) return "windows-x64-exe";
         if (detectedPlatform.includes("mac")) {
             return arch.includes("x86") || arch.includes("x64") || arch.includes("amd64") ? "macos-x64-dmg" : "macos-arm64-dmg";
         }

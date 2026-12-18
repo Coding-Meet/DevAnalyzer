@@ -138,7 +138,7 @@ fun ProjectInfoCard(
                     }
                 }
 
-                val platforms = project.platformList.joinToString(", ")
+                val platforms = project.platformList.joinToString(", ") { it.text }
 
                 if (platforms.isNotEmpty()) {
                     HorizontalDivider(

@@ -9,13 +9,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.jthemedetecor.OsThemeDetector
 import com.meet.dev.analyzer.data.datastore.AppPreferenceManager.PreferencesKey.DARK_MODE_KEY
 import com.meet.dev.analyzer.data.datastore.AppPreferenceManager.PreferencesKey.ONBOARDING_DONE_KEY
 import com.meet.dev.analyzer.data.datastore.AppPreferenceManager.PreferencesKey.WINDOW_HEIGHT_KEY
 import com.meet.dev.analyzer.data.datastore.AppPreferenceManager.PreferencesKey.WINDOW_POSITION_X_KEY
 import com.meet.dev.analyzer.data.datastore.AppPreferenceManager.PreferencesKey.WINDOW_POSITION_Y_KEY
 import com.meet.dev.analyzer.data.datastore.AppPreferenceManager.PreferencesKey.WINDOW_WIDTH_KEY
+import dev.nucleusframework.darkmodedetector.getPlatformDarkModeDetector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,13 +37,14 @@ class AppPreferenceManager(private val dataStore: DataStore<Preferences>) {
         val LAST_SUBMITTED_REVIEW_VERSION = stringPreferencesKey("last_submitted_review_version")
         val ANALYTICS_ENABLED = booleanPreferencesKey("analytics_enabled")
         val LAST_TRACKED_ANALYTICS_VERSION = stringPreferencesKey("last_tracked_analytics_version")
+        val USE_SYSTEM_ACCENT_COLOR = booleanPreferencesKey("use_system_accent_color")
     }
 
-    private val detector = OsThemeDetector.getDetector()
+    private val darkModeDetector = getPlatformDarkModeDetector()
 
 
     val isDarkMode = dataStore.data.map { prefs ->
-        prefs[DARK_MODE_KEY] ?: detector.isDark
+        prefs[DARK_MODE_KEY] ?: darkModeDetector.isDark()
     }
 
     val isOnboardingDone = dataStore.data.map { prefs ->
@@ -97,6 +98,10 @@ class AppPreferenceManager(private val dataStore: DataStore<Preferences>) {
 
     val lastTrackedAnalyticsVersion = dataStore.data.map { prefs ->
         prefs[PreferencesKey.LAST_TRACKED_ANALYTICS_VERSION] ?: ""
+    }
+
+    val useSystemAccentColor = dataStore.data.map { prefs ->
+        prefs[PreferencesKey.USE_SYSTEM_ACCENT_COLOR] ?: true
     }
 
     suspend fun saveLastSubmittedReviewVersion(version: String) =
@@ -161,6 +166,13 @@ class AppPreferenceManager(private val dataStore: DataStore<Preferences>) {
         withContext(Dispatchers.IO) {
             dataStore.edit { preferences ->
                 preferences[PreferencesKey.LAST_TRACKED_ANALYTICS_VERSION] = version
+            }
+        }
+
+    suspend fun saveUseSystemAccentColor(enabled: Boolean) =
+        withContext(Dispatchers.IO) {
+            dataStore.edit { preferences ->
+                preferences[PreferencesKey.USE_SYSTEM_ACCENT_COLOR] = enabled
             }
         }
 }

@@ -5,4 +5,5 @@ data class AppUiState(
     val isOnboardingDone: Boolean = false,
     val crashReportingEnabled: Boolean = false,
     val isLocalLogsEnabled: Boolean = false,
+    val useSystemAccentColor: Boolean = true,
 )
