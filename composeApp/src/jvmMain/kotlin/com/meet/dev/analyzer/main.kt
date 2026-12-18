@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
+import dev.nucleusframework.application.aotTraining
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.menu.macos.NativeMenuBar
 import dev.nucleusframework.notification.common.NotificationManager
@@ -70,6 +71,7 @@ fun main(args: Array<String>) {
         operatingSystem = getDesktopOS().name,
     )
     nucleusApplication(args) {
+        aotTraining()
         NotificationManager.initialize()
         val deepLinkEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
         onDeepLink { uri ->
