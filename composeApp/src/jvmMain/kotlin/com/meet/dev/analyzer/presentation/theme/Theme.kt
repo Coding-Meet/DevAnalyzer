@@ -12,6 +12,19 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.materialkolor.material3.rememberDynamicColorScheme
+import com.meet.dev.analyzer.Res
+import com.meet.dev.analyzer.inter_bold
+import com.meet.dev.analyzer.inter_medium
+import com.meet.dev.analyzer.inter_regular
+import com.meet.dev.analyzer.inter_semibold
+import com.meet.dev.analyzer.jetbrains_mono_bold
+import com.meet.dev.analyzer.jetbrains_mono_medium
+import com.meet.dev.analyzer.jetbrains_mono_regular
+import dev.nucleusframework.systemcolor.systemAccentColor
+import org.jetbrains.compose.resources.Font
 
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF0061A4),
@@ -116,16 +129,24 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun DevAnalyzerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    useSystemAccentColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val osAccent = if (useSystemAccentColor) systemAccentColor() else null
+    val colorScheme = if (osAccent != null) {
+        rememberDynamicColorScheme(
+            seedColor = osAccent,
+            isDark = darkTheme,
+        )
+    } else if (darkTheme) {
+        DarkColorScheme
+    } else {
+        LightColorScheme
     }
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography(),
+        typography = CustomTypography(),
     ) {
         // this temporary code for UI not updating after StateFlow update when Compose Desktop window is inactive
         RepaintHack()
@@ -148,25 +169,41 @@ fun RepaintHack() {
 }
 
 
-//@Composable
-//fun CustomTypography() = Typography().run {
-//    val fontFamily = FontFamily(Font(Res.font.nunito_sans))
-//
-//    copy(
-//        displayLarge = displayLarge.copy(fontFamily = fontFamily),
-//        displayMedium = displayMedium.copy(fontFamily = fontFamily),
-//        displaySmall = displaySmall.copy(fontFamily = fontFamily),
-//        headlineLarge = headlineLarge.copy(fontFamily = fontFamily),
-//        headlineMedium = headlineMedium.copy(fontFamily = fontFamily),
-//        headlineSmall = headlineSmall.copy(fontFamily = fontFamily),
-//        titleLarge = titleLarge.copy(fontFamily = fontFamily),
-//        titleMedium = titleMedium.copy(fontFamily = fontFamily),
-//        titleSmall = titleSmall.copy(fontFamily = fontFamily),
-//        bodyLarge = bodyLarge.copy(fontFamily = fontFamily),
-//        bodyMedium = bodyMedium.copy(fontFamily = fontFamily),
-//        bodySmall = bodySmall.copy(fontFamily = fontFamily),
-//        labelLarge = labelLarge.copy(fontFamily = fontFamily),
-//        labelMedium = labelMedium.copy(fontFamily = fontFamily),
-//        labelSmall = labelSmall.copy(fontFamily = fontFamily)
-//    )
-//}
+@Composable
+fun interFontFamily(): FontFamily = FontFamily(
+    Font(Res.font.inter_regular, FontWeight.Normal),
+    Font(Res.font.inter_medium, FontWeight.Medium),
+    Font(Res.font.inter_semibold, FontWeight.SemiBold),
+    Font(Res.font.inter_bold, FontWeight.Bold),
+)
+
+@Composable
+fun jetBrainsMonoFontFamily(): FontFamily = FontFamily(
+    Font(Res.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(Res.font.jetbrains_mono_medium, FontWeight.Medium),
+    Font(Res.font.jetbrains_mono_bold, FontWeight.Bold),
+)
+
+@Composable
+fun CustomTypography(): Typography {
+    val fontFamily = interFontFamily()
+    return Typography().run {
+        copy(
+            displayLarge = displayLarge.copy(fontFamily = fontFamily),
+            displayMedium = displayMedium.copy(fontFamily = fontFamily),
+            displaySmall = displaySmall.copy(fontFamily = fontFamily),
+            headlineLarge = headlineLarge.copy(fontFamily = fontFamily),
+            headlineMedium = headlineMedium.copy(fontFamily = fontFamily),
+            headlineSmall = headlineSmall.copy(fontFamily = fontFamily),
+            titleLarge = titleLarge.copy(fontFamily = fontFamily),
+            titleMedium = titleMedium.copy(fontFamily = fontFamily),
+            titleSmall = titleSmall.copy(fontFamily = fontFamily),
+            bodyLarge = bodyLarge.copy(fontFamily = fontFamily),
+            bodyMedium = bodyMedium.copy(fontFamily = fontFamily),
+            bodySmall = bodySmall.copy(fontFamily = fontFamily),
+            labelLarge = labelLarge.copy(fontFamily = fontFamily),
+            labelMedium = labelMedium.copy(fontFamily = fontFamily),
+            labelSmall = labelSmall.copy(fontFamily = fontFamily),
+        )
+    }
+}

@@ -7,6 +7,7 @@ data class SettingsUiState(
     val crashReportingEnabled: Boolean = true,
     val localLogsEnabled: Boolean = true,
     val analyticsEnabled: Boolean = true,
+    val useSystemAccentColor: Boolean = true,
     val isCheckingUpdates: Boolean = false,
     val updateAvailable: Boolean = false,
     val logFile: LogFile? = null,

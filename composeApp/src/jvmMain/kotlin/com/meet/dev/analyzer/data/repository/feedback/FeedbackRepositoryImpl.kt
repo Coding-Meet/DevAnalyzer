@@ -2,6 +2,7 @@ package com.meet.dev.analyzer.data.repository.feedback
 
 import com.meet.dev.analyzer.data.models.feedback.FeedbackData
 import com.meet.dev.analyzer.utility.platform.DesktopConfig
+import dev.nucleusframework.nativehttp.ktor.installNativeSsl
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.request.forms.submitForm
@@ -15,7 +16,9 @@ class FeedbackRepositoryImpl(
 
     override suspend fun submitFeedback(feedback: FeedbackData): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val client = HttpClient(CIO)
+            val client = HttpClient(CIO) {
+                installNativeSsl()
+            }
             try {
                 val response = client.submitForm(
                     url = appConfig.feedbackUrl,

@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.meet.dev.analyzer.presentation.theme.jetBrainsMonoFontFamily
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -166,7 +167,7 @@ fun CrashLogDialog(
                             SelectionContainer {
                                 Text(
                                     text = logFile.content,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = jetBrainsMonoFontFamily(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier

@@ -84,6 +84,7 @@ DevAnalyzer is a cross-platform desktop application built with Compose Multiplat
 - **Smart Path Discovery**: Automatically discover JDK, Android SDK, and IDE installations, including custom locations.
 - **Custom Path Configuration**: Manage paths for SDK, Gradle, Kotlin Native, JDK, Android Studio, and IntelliJ.
 - **Path Validation**: Automatic validation with one-click reset options.
+- **Appearance**: Toggle **Use System Accent Color** to dynamically adapt the Material 3 theme and harmonized category colors to your OS accent color.
 - **Privacy Controls**: Toggle local crash logging, anonymous crash reporting, and usage analytics.
 
 ---
@@ -102,7 +103,7 @@ Privacy is a core design principle of DevAnalyzer:
 ## Feedback & Updates
 
 - **In-App Feedback**: Rate the app, suggest features, and report issues using the built-in feedback dialog.
-- **Update Verification**: Silently checks for new GitHub releases on startup and displays release notes inside the app.
+- **In-App Auto-Updates**: Silently checks for new GitHub releases on startup, displays release notes, and supports one-click **Install & Restart** with delta downloads in packaged builds.
 
 ---
 
@@ -110,16 +111,21 @@ Privacy is a core design principle of DevAnalyzer:
 
 | Category                 | Libraries & Tools                         |
 | ------------------------ |-------------------------------------------|
-| **Framework**            | Compose Multiplatform                     |
+| **Framework**            | Compose Multiplatform + Nucleus 3.0       |
 | **Language**             | Kotlin 2.x (Multiplatform)                |
-| **Design System**        | Material 3 with Adaptive Navigation Suite |
+| **Design System**        | Material 3 with Adaptive Navigation Suite + MaterialKolor (Dynamic OS Accent & Harmonized Colors) |
+| **Desktop Integration**  | Nucleus (Tao Windowing, Dark Mode, System Accent Color, System Tray, Taskbar Progress, Native Notifications, Energy Manager, macOS Menu Bar) |
+| **Runtime & Startup**    | JDK 25 + Nucleus AOT Cache + GraalVM Native Image support |
 | **Dependency Injection** | Koin                                      |
-| **Network**              | Ktor                                      |
-| **Navigation**           | Jetpack Navigation Compose                |
+| **Network**              | Ktor + Nucleus Native HTTP (OS Trust Store) |
+| **Auto-Update**          | Nucleus Updater (GitHub Releases + Delta) |
+| **Navigation**           | Jetpack Navigation Compose + Deep Links (`devanalyzer://`) |
 | **Image Loading**        | Coil3                                     |
 | **Local Storage**        | DataStore (Core + Preferences)            |
 | **File Handling**        | FileKit                                   |
 | **Semantic Versioning**  | SemVer                                    |
+| **Testing**              | `kotlin.test` + `kotlinx-coroutines-test` (`jvmTest`) |
+| **Build Health**         | Dependency Analysis Gradle Plugin         |
 | **Analytics**            | PostHog JVM (Anonymous Analytics)         |
 | **Crash Reporting**      | Sentry JVM (Optional)                     |
 
@@ -143,12 +149,39 @@ If you want to build and run the app from source:
 .\gradlew.bat :composeApp:run
 ```
 
+### Run Tests
+
+```shell
+./gradlew :composeApp:jvmTest
+```
+
+### Run Bundled App / Package
+
+To test native macOS notifications and packaged behavior locally:
+
+```shell
+./gradlew :composeApp:runDistributable
+```
+
+To build JVM installers (with AOT Cache enabled) for your current OS:
+
+```shell
+./gradlew :composeApp:packageDistributionForCurrentOS
+```
+
+To run or package as a **GraalVM Native Image**:
+
+```shell
+./gradlew :composeApp:runGraalvmNative
+./gradlew :composeApp:packageGraalvmNativeDistributionForCurrentOS
+```
+
 ### Installation Packages
 
 Download the latest release from the [Releases](https://github.com/Coding-Meet/DevAnalyzer/releases) page.
 
-- **Windows**: Download the `.msi` installer.
-- **macOS**: Download the `.dmg` file.
+- **Windows**: Download the `.exe` (NSIS) installer (supports differential auto-updates; if upgrading from an older `.msi` version, install once manually).
+- **macOS**: Download the `.dmg` file (`.zip` is also published for in-app auto-updates).
   > **Note on macOS Notarization**: DevAnalyzer is currently not notarized by Apple. Because of
   this, macOS Gatekeeper may block the app when first opened with a warning that the app cannot be
   opened because the developer cannot be verified.
@@ -161,10 +194,45 @@ Download the latest release from the [Releases](https://github.com/Coding-Meet/D
   > ```shell
   > xattr -dr com.apple.quarantine /Applications/DevAnalyzer.app
   > ```
-- **Linux**: Install the `.deb` package using:
+- **Linux**: Install the `.deb` package or run the `.AppImage`:
   ```shell
-  sudo dpkg -i devanalyzer_1.0.0-1_amd64.deb
+  sudo dpkg -i devanalyzer_1.4.1-1_amd64.deb
   ```
+
+---
+
+## Release & Maintainer Guide
+
+### 1. Verify Before Release
+
+```shell
+./gradlew :composeApp:checkRuntime :composeApp:jvmTest
+```
+
+### 2. Local Packaging & Native Checks
+
+```shell
+# Run bundled app (macOS notifications & packaged runtime)
+./gradlew :composeApp:runDistributable
+
+# Build release JVM installers for current OS (override version if needed)
+./gradlew :composeApp:packageReleaseDistributionForCurrentOS -PversionName=1.4.1
+
+# Build & test GraalVM native image
+./gradlew :composeApp:runGraalvmNative
+./gradlew :composeApp:packageGraalvmNativeDistributionForCurrentOS
+```
+
+### 3. Publish a Release via GitHub Actions
+
+Pushing a `v*` tag triggers [build-desktop.yml](.github/workflows/build-desktop.yml), which builds macOS (`.dmg`, `.zip`), Windows (`.exe` NSIS), and Linux (`.deb`, `.AppImage`) packages along with `latest*.yml` auto-update feeds and creates a draft GitHub Release:
+
+```shell
+git tag v1.4.1
+git push origin v1.4.1
+```
+
+Once the workflow finishes, review the draft release on GitHub and click **Publish release**.
 
 ---
 

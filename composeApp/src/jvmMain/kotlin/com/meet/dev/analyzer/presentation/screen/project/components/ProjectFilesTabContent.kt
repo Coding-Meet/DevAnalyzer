@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.meet.dev.analyzer.presentation.theme.jetBrainsMonoFontFamily
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -287,7 +288,7 @@ fun FileContentViewer(projectFileInfo: ProjectFileInfo) {
                         Text(
                             projectFileInfo.content,
                             style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = jetBrainsMonoFontFamily(),
                             modifier = Modifier.fillMaxWidth().padding(16.dp)
                         )
                     }

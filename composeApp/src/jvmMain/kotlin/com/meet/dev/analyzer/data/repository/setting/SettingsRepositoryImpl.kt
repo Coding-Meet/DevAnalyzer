@@ -16,6 +16,7 @@ class SettingsRepositoryImpl(
     override val crashReportingEnabled = appPreferenceManager.crashReportingEnabled
     override val localLogsEnabled = appPreferenceManager.isLocalLogsEnabled
     override val analyticsEnabled = appPreferenceManager.analyticsEnabled
+    override val useSystemAccentColor = appPreferenceManager.useSystemAccentColor
     override val lastSubmittedReviewVersion = appPreferenceManager.lastSubmittedReviewVersion
 
     override suspend fun saveSdkPath(path: String) {
@@ -84,6 +85,10 @@ class SettingsRepositoryImpl(
 
     override suspend fun setAnalyticsEnabled(enabled: Boolean) {
         appPreferenceManager.saveAnalyticsEnabled(enabled)
+    }
+
+    override suspend fun setUseSystemAccentColor(enabled: Boolean) {
+        appPreferenceManager.saveUseSystemAccentColor(enabled)
     }
 
     override suspend fun saveLastSubmittedReviewVersion(version: String) {

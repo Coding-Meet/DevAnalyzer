@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import com.materialkolor.ktx.harmonize
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -184,9 +185,11 @@ fun ReviewDialog(
                                 Icon(
                                     imageVector = Icons.Default.Star,
                                     contentDescription = "$index Stars",
-                                    tint = if (isSelected) Color(0xFFF7C325) else MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                        alpha = 0.3f
-                                    ),
+                                    tint = if (isSelected) {
+                                        Color(0xFFF7C325).harmonize(MaterialTheme.colorScheme.primary)
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                                    },
                                     modifier = Modifier
                                         .size(32.dp)
                                         .clickable { rating = index }

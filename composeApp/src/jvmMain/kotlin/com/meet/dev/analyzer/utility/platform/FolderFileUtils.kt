@@ -95,12 +95,12 @@ object FolderFileUtils {
     }
 
     fun File.openFile() {
-        if (Desktop.isDesktopSupported()) {
-            if (isDirectory) {
-                Desktop.getDesktop().open(this)
-            } else {
-                Desktop.getDesktop().open(parentFile)
-            }
+        val target = if (isDirectory) this else parentFile ?: return
+        if (getDesktopOS() == DesktopOS.LINUX) {
+            // Avoid java.awt.Desktop on Linux/Tao (can deadlock XAWT vs GLX loop)
+            ProcessBuilder("xdg-open", target.absolutePath).start()
+        } else if (Desktop.isDesktopSupported()) {
+            Desktop.getDesktop().open(target)
         }
     }
 

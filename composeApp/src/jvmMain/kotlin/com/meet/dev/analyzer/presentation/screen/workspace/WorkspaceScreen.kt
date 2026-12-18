@@ -49,6 +49,7 @@ import com.meet.dev.analyzer.presentation.screen.workspace.components.WorkspaceR
 import com.meet.dev.analyzer.presentation.screen.workspace.components.WorkspaceSelectionSection
 import com.meet.dev.analyzer.utility.crash_report.CustomProperties
 import com.meet.dev.analyzer.utility.platform.FolderFileUtils
+import com.meet.dev.analyzer.utility.ui.ObserveScanFeedback
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLauncher
 import io.github.vinceglb.filekit.path
@@ -70,6 +71,13 @@ fun WorkspaceScreen(
     LaunchedEffect(Unit) {
         viewModel.handleIntent(WorkspaceIntent.TrackWorkspaceAnalyzerOpened)
     }
+
+    ObserveScanFeedback(
+        isScanning = uiState.isAnalyzing,
+        progress = uiState.scanProgress,
+        scanName = "Workspace Analysis",
+        hasError = uiState.error != null,
+    )
 
     val lastSubmittedVersion by uiState.lastSubmittedReviewVersion.collectAsStateWithLifecycle(
         initialValue = ""

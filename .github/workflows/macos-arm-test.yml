@@ -10,10 +10,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
+      - uses: NucleusFramework/Nucleus/.github/actions/setup-nucleus@main
         with:
-          distribution: jetbrains
-          java-version: 21
+          java-version: '25'
+          packaging-tools: 'true'
 
       - name: Grant execute permission
         run: chmod +x gradlew
@@ -30,7 +30,7 @@ jobs:
         run: |
           echo "is_release=true" > composeApp/src/jvmMain/resources/props.properties
           echo "sentry_dns=$SENTRY_DNS" >> composeApp/src/jvmMain/resources/props.properties
-          echo "version=1.2.0" >> composeApp/src/jvmMain/resources/props.properties
+          echo "version=1.4.1" >> composeApp/src/jvmMain/resources/props.properties
           echo "enable_analytics=true" >> composeApp/src/jvmMain/resources/props.properties
           echo "enable_sentry=true" >> composeApp/src/jvmMain/resources/props.properties
           echo "posthog_api_key=$POSTHOG_API_KEY" >> composeApp/src/jvmMain/resources/props.properties
@@ -39,11 +39,11 @@ jobs:
           echo "feedback_url=$FEEDBACK_URL" >> composeApp/src/jvmMain/resources/props.properties
 
       - name: Build macOS ARM DMG
-        run: ./gradlew packageReleaseDistributionForCurrentOS --stacktrace
+        run: ./gradlew :composeApp:packageReleaseDistributionForCurrentOS --stacktrace --no-daemon
 
       - name: Rename DMG
         run: |
-          FILE=$(find composeApp/build/compose/binaries -name "*.dmg")
+          FILE=$(find composeApp/build/compose/binaries -name "*.dmg" | head -n 1)
           mv "$FILE" "$(dirname "$FILE")/DevAnalyzer-test-macos-arm64.dmg"
 
       - uses: actions/upload-artifact@v4

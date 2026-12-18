@@ -1,4 +1,6 @@
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.dsl.CompressionLevel
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
@@ -6,6 +8,8 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.nucleus)
+    alias(libs.plugins.dependency.analysis)
 }
 
 group = "com.meet"
@@ -53,24 +57,32 @@ val appVersionCode = resolveAppVersionCode()
 java {
     toolchain {
         vendor = JvmVendorSpec.JETBRAINS
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
 }
 
 kotlin {
     jvmToolchain {
         vendor = JvmVendorSpec.JETBRAINS
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
-    jvm()
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
+    }
     sourceSets {
         commonMain.dependencies {
             // Compose Multiplatform - UI Framework
             implementation(libs.runtime)                    // Compose runtime for state management
             implementation(libs.foundation)                 // Foundation layouts and components
             implementation(libs.ui)                        // Core UI components
+            implementation(libs.ui.tooling.preview)        // Compose @Preview annotation
             implementation(libs.components.resources)       // Resource handling
-            implementation(libs.ui.tooling.preview) // Preview support
 
             // Lifecycle - ViewModel and state management
             implementation(libs.androidx.lifecycle.viewmodel.compose)         // ViewModel for business logic
@@ -80,7 +92,9 @@ kotlin {
             implementation(libs.material3)                  // Material3 design system
             implementation(libs.material3.adaptive.navigation.suite) // Material3 adaptive design suite
             implementation(libs.material.icons.extended) // Extended Material icons
-            implementation(libs.material3.adaptive)     // Material3 adaptive
+            implementation(libs.material.kolor.material3)
+            implementation(libs.multiplatform.markdown.renderer)
+            implementation(libs.multiplatform.markdown.renderer.m3)
 
             // Navigation - Type-safe screen navigation
             implementation(libs.androidx.navigation.compose)   // Compose navigation
@@ -91,9 +105,7 @@ kotlin {
 
             // Image Loading - Coil3 for loading images
             implementation(libs.coil.compose)                  // Coil3 Compose integration
-            implementation(libs.coil.compose.core)            // Coil3 core functionality
             implementation(libs.coil.network.ktor3)           // Coil3 network loading with Ktor
-            implementation(libs.coil.mp)                      // Coil3 multiplatform support
 
             // Ktor Client
             implementation(libs.ktor.client.core)
@@ -120,12 +132,6 @@ kotlin {
             // Semantic Versioning library
             implementation(libs.github.z4kn4fein.semver)
 
-            // Theme Changer
-            implementation(libs.jsystemthemedetector)
-
-            // Crash Report
-            api(libs.sentry)
-
             // Capture Analytics
             implementation(libs.posthog.kmp)
         }
@@ -133,11 +139,25 @@ kotlin {
             implementation(libs.kotlin.test)
         }
         jvmMain.dependencies {
-            // Compose Desktop
-            implementation(compose.desktop.currentOs)          // Platform-specific desktop support
+            // Nucleus Framework
+            implementation(libs.nucleus.application)
+            implementation(libs.nucleus.window.runtime)
+            implementation(libs.nucleus.window.material3)
+            implementation(libs.nucleus.updater.runtime)
+            implementation(libs.nucleus.native.http.ktor)
+            implementation(libs.nucleus.notification.common)
+            runtimeOnly(libs.nucleus.notification.macos)
+            runtimeOnly(libs.nucleus.notification.windows)
+            runtimeOnly(libs.nucleus.notification.linux)
+            implementation(libs.nucleus.taskbar.progress.tao)
+            implementation(libs.nucleus.menu.macos)
+            implementation(libs.nucleus.energy.manager)
+            runtimeOnly(libs.nucleus.aot.runtime)
+            implementation(libs.nucleus.system.color)
+            implementation(libs.nucleus.tray)
 
-            // Coroutines Swing
-            implementation(libs.kotlinx.coroutines.swing)      // Swing dispatcher for desktop UI
+            // Crash Report
+            implementation(libs.sentry)
 
         }
         jvmTest.dependencies {
@@ -151,58 +171,77 @@ compose {
         packageOfResClass = "com.meet.dev.analyzer"
         generateResClass = always
     }
-    desktop {
-        application {
-            mainClass = "com.meet.dev.analyzer.MainKt"
-//            javaHome = System.getenv("JAVA_HOME")
-//            javaHome = "/Users/meet/Library/Java/JavaVirtualMachines/ms-17.0.17/Contents/Home"
-//            javaHome = "/Users/meet/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.8+9/Contents/Home"
+}
 
-            nativeDistributions {
-                targetFormats(
-                    TargetFormat.Dmg, TargetFormat.Pkg, // macOS
-                    TargetFormat.Msi, TargetFormat.Exe, // Windows
-                    TargetFormat.AppImage, TargetFormat.Deb // Linux
-                )
-                packageName = "DevAnalyzer"
-                packageVersion = appVersionName
-                includeAllModules = true
-                description = "Deep insights into your development environment."
-                vendor = "Meet"
+nucleus.application {
+    mainClass = "com.meet.dev.analyzer.MainKt"
+    nativeDistributions {
+        targetFormats(
+            TargetFormat.Dmg, TargetFormat.Zip,       // macOS (Zip required for auto-update)
+            TargetFormat.Nsis,                        // Windows (NSIS supports auto-update)
+            TargetFormat.AppImage, TargetFormat.Deb   // Linux
+        )
+        packageName = "DevAnalyzer"
+        packageVersion = appVersionName
+        homepage = "https://github.com/Coding-Meet/DevAnalyzer"
+        includeAllModules = true
+        cleanupNativeLibs = true
+        enableAotCache = true
+        compressionLevel = CompressionLevel.Maximum
+        description = "Deep insights into your development environment."
+        vendor = "Meet"
 
-                copyright = "© 2025 Meet. All rights reserved."
-                licenseFile.set(project.file("../LICENSE"))
+        copyright = "ⓒ 2025 Meet. All rights reserved."
+        licenseFile.set(project.file("../LICENSE"))
+        protocol("DevAnalyzer", "devanalyzer")
 
-
-                buildTypes.release.proguard {
-                    obfuscate = true
-                    optimize = true
-                    configurationFiles.from(project.file("compose-desktop.pro"))
-                }
-                val iconsRoot = project.file("src/jvmMain/resources/icons/")
-                macOS {
-                    iconFile.set(iconsRoot.resolve("app_logo.icns"))
-                    minimumSystemVersion = "12.0"
-                    bundleID = "com.meet.dev.analyzer"
-                    appCategory = "Productivity"
-                }
-                windows {
-                    iconFile.set(iconsRoot.resolve("app_logo.ico"))
-                    perUserInstall = true
-                    console = false
-                    dirChooser = true
-                    shortcut = true
-                    menu = true
-                    includeAllModules = true
-                }
-                linux {
-                    iconFile.set(iconsRoot.resolve("app_logo.png"))
-                    shortcut = true
-                    appCategory = "Productivity"
-                    modules("jdk.security.auth")
-                }
-
+        publish {
+            github {
+                enabled = true
+                owner = "Coding-Meet"
+                repo = "DevAnalyzer"
             }
         }
+
+        buildTypes.release.proguard {
+            obfuscate = true
+            optimize = true
+            configurationFiles.from(project.file("compose-desktop.pro"))
+        }
+        val iconsRoot = project.file("src/jvmMain/resources/icons/")
+        macOS {
+            iconFile.set(iconsRoot.resolve("app_logo.icns"))
+            minimumSystemVersion = "12.0"
+            bundleID = "com.meet.dev.analyzer"
+            appCategory = "Productivity"
+        }
+        windows {
+            iconFile.set(iconsRoot.resolve("app_logo.ico"))
+            console = false
+            includeAllModules = true
+            nsis {
+                oneClick = false
+                perMachine = false
+                allowElevation = true
+                allowToChangeInstallationDirectory = true
+                createDesktopShortcut = true
+                createStartMenuShortcut = true
+                runAfterFinish = true
+            }
+        }
+        linux {
+            iconFile.set(iconsRoot.resolve("app_logo.png"))
+            shortcut = true
+            appCategory = "Productivity"
+            modules("jdk.security.auth")
+            appImage {
+                compressionLevel = CompressionLevel.Normal
+            }
+        }
+    }
+
+    graalvm {
+        isEnabled = true
+        imageName = "DevAnalyzer"
     }
 }

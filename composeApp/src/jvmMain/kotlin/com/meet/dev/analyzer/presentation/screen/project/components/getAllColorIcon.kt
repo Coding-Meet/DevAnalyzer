@@ -20,13 +20,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.materialkolor.ktx.harmonize
 import com.meet.dev.analyzer.data.models.project.BuildFileType
 import com.meet.dev.analyzer.data.models.project.FileType
 import com.meet.dev.analyzer.data.models.project.PropertiesFileType
 import com.meet.dev.analyzer.data.models.project.SettingsGradleFileType
 
+@Composable
 fun getDependencyTypeColor(type: String): Color {
-    return when (type) {
+    val baseColor = when (type) {
         "implementation" -> Color(0xFF4CAF50)
         "api" -> Color(0xFF2196F3)
         "compileOnly" -> Color(0xFFFF9800)
@@ -41,7 +43,7 @@ fun getDependencyTypeColor(type: String): Color {
         "versionCatalog" -> Color(0xff8acea9)
         else -> Color.Gray
     }
-
+    return baseColor.harmonize(MaterialTheme.colorScheme.primary)
 }
 
 fun getBuildFileIcon(type: String): ImageVector {
@@ -55,8 +57,9 @@ fun getBuildFileIcon(type: String): ImageVector {
     }
 }
 
+@Composable
 fun getBuildFileColor(type: String): Color {
-    return when (type) {
+    val baseColor = when (type) {
         BuildFileType.BUILD_GRADLE_KTS.name,
         BuildFileType.BUILD_GRADLE.name -> Color(0xFF2196F3)
 
@@ -70,6 +73,7 @@ fun getBuildFileColor(type: String): Color {
         "libs.versions.toml" -> Color(0xFF2196F3)
         else -> Color(0xFF7C4DFF)
     }
+    return baseColor.harmonize(MaterialTheme.colorScheme.primary)
 }
 
 @Composable
@@ -111,8 +115,9 @@ fun getFileTypeIcon(type: FileType): ImageVector {
     }
 }
 
+@Composable
 fun getFileTypeColor(type: FileType): Color {
-    return when (type) {
+    val baseColor = when (type) {
         FileType.SOURCE_KOTLIN -> Color(0xFF7F52FF)
         FileType.SOURCE_JAVA -> Color(0xFFED8B00)
         FileType.BUILD_SCRIPT -> Color(0xFF02303A)
@@ -131,4 +136,5 @@ fun getFileTypeColor(type: FileType): Color {
         FileType.IMAGE -> Color(0xFF2196F3)
         FileType.OTHER -> Color(0xFF9E9E9E)
     }
+    return baseColor.harmonize(MaterialTheme.colorScheme.primary)
 }

@@ -246,7 +246,7 @@ private fun ChartCard(
         Icon(
             storageBreakdownItem.storageBreakdownItemColor.icon,
             contentDescription = null,
-            tint = storageBreakdownItem.storageBreakdownItemColor.color,
+            tint = storageBreakdownItem.storageBreakdownItemColor.harmonizedColor(),
             modifier = Modifier.size(20.dp)
         )
         Column(
@@ -289,17 +289,23 @@ fun PieChart(
     val total = storageBreakdown.totalSizeByte.toFloat()
     if (total <= 0f) return
 
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val surfaceContainerColor = MaterialTheme.colorScheme.surfaceContainer
+    val sliceColors = storageBreakdown.storageBreakdownItemList.map {
+        it.storageBreakdownItemColor.harmonizedColor()
+    }
+
     Canvas(modifier = modifier.padding(16.dp)) {
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = minOf(size.width, size.height) / 2.5f
 
         var startAngle = -90f
 
-        storageBreakdown.storageBreakdownItemList.forEach { item ->
+        storageBreakdown.storageBreakdownItemList.forEachIndexed { index, item ->
             val sweepAngle = (item.sizeByte / total) * 360f
 
             drawArc(
-                color = item.storageBreakdownItemColor.color,
+                color = sliceColors[index],
                 startAngle = startAngle,
                 sweepAngle = sweepAngle,
                 useCenter = true,
@@ -307,13 +313,13 @@ fun PieChart(
                 size = Size(radius * 2, radius * 2)
             )
 
-            // Draw white separator lines
+            // Draw surface separator lines
             val separatorAngle = Math.toRadians((startAngle + sweepAngle).toDouble())
             val endX = center.x + radius * cos(separatorAngle).toFloat()
             val endY = center.y + radius * sin(separatorAngle).toFloat()
 
             drawLine(
-                color = Color.White,
+                color = surfaceColor,
                 start = center,
                 end = Offset(endX, endY),
                 strokeWidth = 2.dp.toPx()
@@ -324,13 +330,13 @@ fun PieChart(
 
         // Center circle for donut effect
         drawCircle(
-            color = Color.White,
+            color = surfaceColor,
             radius = radius * 0.4f,
             center = center
         )
 
         drawCircle(
-            color = Color(0xFFF5F5F5),
+            color = surfaceContainerColor,
             radius = radius * 0.35f,
             center = center
         )

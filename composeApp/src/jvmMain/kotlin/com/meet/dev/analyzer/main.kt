@@ -1,20 +1,31 @@
 package com.meet.dev.analyzer
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
-import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import dev.nucleusframework.application.nucleusApplication
+import dev.nucleusframework.menu.macos.NativeMenuBar
+import dev.nucleusframework.notification.common.NotificationManager
+import dev.nucleusframework.tray.Tray
+import dev.nucleusframework.window.material.MaterialDecoratedWindow
+import dev.nucleusframework.window.material.MaterialTitleBar
+import dev.nucleusframework.window.material.rememberMaterialTitleBarStyle
+import dev.nucleusframework.window.tao.TaoScreenGeometry
 import com.meet.dev.analyzer.data.datastore.AppPreferenceManager
 import com.meet.dev.analyzer.di.initKoin
 import com.meet.dev.analyzer.presentation.navigation.AppNavigation
@@ -26,21 +37,21 @@ import com.meet.dev.analyzer.presentation.theme.DevAnalyzerTheme
 import com.meet.dev.analyzer.utility.analytics.AnalyticsEvent
 import com.meet.dev.analyzer.utility.analytics.AnalyticsInitializer
 import com.meet.dev.analyzer.utility.analytics.AnalyticsManager
+import com.meet.dev.analyzer.utility.crash_report.AppLogger
 import com.meet.dev.analyzer.utility.crash_report.CustomProperties
 import com.meet.dev.analyzer.utility.platform.getDesktopOS
 import com.meet.dev.analyzer.utility.platform.isMacOs
 import io.github.vinceglb.filekit.FileKit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.qualifier.named
-import java.awt.Color
-import java.awt.Dimension
-import java.awt.Toolkit
 
-fun main() {
+fun main(args: Array<String>) {
     val properties = CustomProperties.loadProperties()
     val appConfig = CustomProperties.createAppConfig(properties)
     val analyticsConfig = CustomProperties.createAnalyticsConfig(properties)
@@ -49,7 +60,6 @@ fun main() {
         analyticsConfig = analyticsConfig,
     )
     FileKit.init(appId = "DevAnalyzer")
-    System.setProperty("apple.awt.application.appearance", "system")
 
     //  Initialize PostHog once — before entering the Compose application block
     AnalyticsInitializer.initialize(
@@ -59,7 +69,13 @@ fun main() {
         appVersion = appConfig.version,
         operatingSystem = getDesktopOS().name,
     )
-    application {
+    nucleusApplication(args) {
+        NotificationManager.initialize()
+        val deepLinkEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
+        onDeepLink { uri ->
+            AppLogger.i("DeepLink") { "Received deep link: $uri" }
+            deepLinkEvents.tryEmit(uri.toString())
+        }
         val appPreferenceManager = koinInject<AppPreferenceManager>()
         val analyticsManager = koinInject<AnalyticsManager>()
         val analyticsScope = koinInject<CoroutineScope>(named("analyticsScope"))
@@ -69,7 +85,7 @@ fun main() {
         val windowPositionX by appPreferenceManager.windowPositionX.collectAsState()
         val windowPositionY by appPreferenceManager.windowPositionY.collectAsState()
         if (windowWidth == null || windowHeight == null) {
-            return@application
+            return@nucleusApplication
         }
         val windowState = windowState(
             savedWidthDp = windowWidth!!,
@@ -78,68 +94,117 @@ fun main() {
             savedPositionY = windowPositionY
         )
         val isDarkMode by appPreferenceManager.isDarkMode.collectAsState(true)
-        Window(
-            // Shutdown order: capture → flush → close → cancel scope → exit
-            onCloseRequest = {
+        val useSystemAccentColor by appPreferenceManager.useSystemAccentColor.collectAsState(true)
+        Tray(
+            icon = if (isDarkMode) painterResource(Res.drawable.dark_mode_logo) else painterResource(
+                Res.drawable.light_mode_logo
+            ),
+            tooltip = "DevAnalyzer",
+        ) {
+            Item("Project Analyzer") { deepLinkEvents.tryEmit("devanalyzer://project") }
+            Item("Storage Analyzer") { deepLinkEvents.tryEmit("devanalyzer://storage") }
+            Item("Workspace Analyzer") { deepLinkEvents.tryEmit("devanalyzer://workspace") }
+            Item("Clean Build") { deepLinkEvents.tryEmit("devanalyzer://cleanbuild") }
+            Divider()
+            Item("Settings") { deepLinkEvents.tryEmit("devanalyzer://settings") }
+            Divider()
+            Item("Quit") {
                 analyticsManager.capture(AnalyticsEvent.AppClosed)
                 AnalyticsInitializer.flushAndClose()
                 analyticsScope.cancel()
                 exitApplication()
-            },
-            state = windowState,
-            title = if (getDesktopOS().isMacOs()) {
-                ""
-            } else "DevAnalyzer",
-            icon = if (isDarkMode) painterResource(Res.drawable.dark_mode_logo) else painterResource(
-                Res.drawable.light_mode_logo
-            )
+            }
+        }
+        DevAnalyzerTheme(
+            darkTheme = isDarkMode,
+            useSystemAccentColor = useSystemAccentColor,
         ) {
-            window.minimumSize = Dimension(1024, 768)
-            val appViewModel = koinViewModel<AppViewModel>()
-            val appUiState by appViewModel.appUiState.collectAsState()
+            val baseTitleBarStyle = rememberMaterialTitleBarStyle(MaterialTheme.colorScheme)
+            val titleBarStyle = baseTitleBarStyle.copy(
+                metrics = baseTitleBarStyle.metrics.copy(height = 34.dp)
+            )
+            MaterialDecoratedWindow(
+                // Shutdown order: capture → flush → close → cancel scope → exit
+                onCloseRequest = {
+                    analyticsManager.capture(AnalyticsEvent.AppClosed)
+                    AnalyticsInitializer.flushAndClose()
+                    analyticsScope.cancel()
+                    exitApplication()
+                },
+                state = windowState,
+                title = "DevAnalyzer",
+                icon = if (isDarkMode) painterResource(Res.drawable.dark_mode_logo) else painterResource(
+                    Res.drawable.light_mode_logo
+                ),
+                minimumSize = DpSize(1024.dp, 768.dp),
+                titleBarStyle = titleBarStyle,
+            ) {
+                MaterialTitleBar(
+                    backgroundContent = {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                        )
+                    }
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    )
+                }
+                val appViewModel = koinViewModel<AppViewModel>()
+                val appUiState by appViewModel.appUiState.collectAsState()
 
-            //  app_opened: LaunchedEffect(Unit) fires exactly once per app session
-            LaunchedEffect(Unit) {
-                analyticsManager.capture(AnalyticsEvent.AppOpened)
-            }
-
-            //  Theme super property auto-updates on every dark/light change
-            LaunchedEffect(appUiState.isDarkMode) {
-                AnalyticsInitializer.updateTheme(appUiState.isDarkMode)
-            }
-
-            LaunchedEffect(appUiState.crashReportingEnabled) {
-                CustomProperties.setupCrashReporting(
-                    appConfig = appConfig,
-                    isCrashReportEnabled = appUiState.crashReportingEnabled
-                )
-            }
-            LaunchedEffect(appUiState.isLocalLogsEnabled) {
-                CustomProperties.setupLocalLogs(
-                    isLocalLogsEnabled = appUiState.isLocalLogsEnabled
-                )
-            }
-
-            DevAnalyzerTheme(darkTheme = appUiState.isDarkMode) {
-                val surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
-                val backgroundColor = Color(surfaceColor)
-
-                LaunchedEffect(appUiState.isDarkMode, window.rootPane) {
-                    window.background = backgroundColor
-                    window.contentPane.background = backgroundColor
-                    if (getDesktopOS().isMacOs()) {
-                        window.rootPane.background = backgroundColor
-                        with(window.rootPane) {
-                            putClientProperty("apple.awt.transparentTitleBar", true)
-                            putClientProperty("apple.awt.fullWindowContent", true)
+                NativeMenuBar {
+                    Menu("View") {
+                        Item("Project Analyzer") { deepLinkEvents.tryEmit("devanalyzer://project") }
+                        Item("Storage Analyzer") { deepLinkEvents.tryEmit("devanalyzer://storage") }
+                        Item("Workspace Analyzer") { deepLinkEvents.tryEmit("devanalyzer://workspace") }
+                        Item("Clean Build") { deepLinkEvents.tryEmit("devanalyzer://cleanbuild") }
+                        Separator()
+                        Item("Settings") { deepLinkEvents.tryEmit("devanalyzer://settings") }
+                        Item("Toggle Dark Mode") {
+                            appViewModel.handleIntent(AppUiIntent.ChangeTheme(appUiState.isDarkMode))
+                        }
+                    }
+                    Menu("Help") {
+                        Item("Check for Updates") {
+                            appViewModel.openUpdateDialog()
                         }
                     }
                 }
+
+                //  app_opened: LaunchedEffect(Unit) fires exactly once per app session
+                LaunchedEffect(Unit) {
+                    analyticsManager.capture(AnalyticsEvent.AppOpened)
+                }
+
+                //  Theme super property auto-updates on every dark/light change
+                LaunchedEffect(appUiState.isDarkMode) {
+                    AnalyticsInitializer.updateTheme(appUiState.isDarkMode)
+                }
+
+                LaunchedEffect(appUiState.crashReportingEnabled) {
+                    CustomProperties.setupCrashReporting(
+                        appConfig = appConfig,
+                        isCrashReportEnabled = appUiState.crashReportingEnabled
+                    )
+                }
+                LaunchedEffect(appUiState.isLocalLogsEnabled) {
+                    CustomProperties.setupLocalLogs(
+                        isLocalLogsEnabled = appUiState.isLocalLogsEnabled
+                    )
+                }
+
                 AppNavigation(
                     isDarkMode = appUiState.isDarkMode,
                     onThemeChange = {
                         appViewModel.handleIntent(AppUiIntent.ChangeTheme(appUiState.isDarkMode))
                     },
+                    deepLinkFlow = deepLinkEvents.asSharedFlow(),
                     updateDialogWithNavigation = { currentNavigationItem ->
                         val updateState = appViewModel.updateDialogState
                         if (updateState is UpdateDialogState.Available && currentNavigationItem != null) {
@@ -154,7 +219,10 @@ fun main() {
                                 },
                                 onUpdateClicked = {
                                     appViewModel.trackUpdateClicked()
-                                }
+                                },
+                                onInstallUpdate = {
+                                    appViewModel.installUpdate()
+                                },
                             )
                         }
                     }
@@ -188,11 +256,18 @@ private fun windowState(
     savedPositionX: Dp?,
     savedPositionY: Dp?
 ): WindowState {
-
-    val toolkit = Toolkit.getDefaultToolkit()
-    val screenSize = toolkit.screenSize
-    val maxWidth = screenSize.width.dp
-    val maxHeight = screenSize.height.dp
+    val workAreaPx = TaoScreenGeometry.primaryMonitorWorkAreaPx()
+    val scale = TaoScreenGeometry.primaryMonitorScaleFactor().coerceAtLeast(1f)
+    val maxWidth = if (workAreaPx != null && workAreaPx.size >= 4) {
+        (workAreaPx[2] / scale).dp
+    } else {
+        1920.dp
+    }
+    val maxHeight = if (workAreaPx != null && workAreaPx.size >= 4) {
+        (workAreaPx[3] / scale).dp
+    } else {
+        1080.dp
+    }
 
     val width = savedWidthDp.coerceAtMost(maxWidth)
     val height = savedHeightDp.coerceAtMost(maxHeight)
