@@ -115,7 +115,7 @@ Privacy is a core design principle of DevAnalyzer:
 | **Language**             | Kotlin 2.x (Multiplatform)                |
 | **Design System**        | Material 3 with Adaptive Navigation Suite + MaterialKolor (Dynamic OS Accent & Harmonized Colors) |
 | **Desktop Integration**  | Nucleus (Tao Windowing, Dark Mode, System Accent Color, System Tray, Taskbar Progress, Native Notifications, Energy Manager, macOS Menu Bar) |
-| **Runtime & Startup**    | JDK 25 + Nucleus AOT Cache + GraalVM Native Image support |
+| **Runtime & Startup**    | JDK 25 + Nucleus AOT Cache + Nucleus Optimization |
 | **Dependency Injection** | Koin                                      |
 | **Network**              | Ktor + Nucleus Native HTTP (OS Trust Store) |
 | **Auto-Update**          | Nucleus Updater (GitHub Releases + Delta) |
@@ -169,13 +169,6 @@ To build JVM installers (with AOT Cache enabled) for your current OS:
 ./gradlew :composeApp:packageDistributionForCurrentOS
 ```
 
-To run or package as a **GraalVM Native Image**:
-
-```shell
-./gradlew :composeApp:runGraalvmNative
-./gradlew :composeApp:packageGraalvmNativeDistributionForCurrentOS
-```
-
 ### Installation Packages
 
 Download the latest release from the [Releases](https://github.com/Coding-Meet/DevAnalyzer/releases) page.
@@ -216,11 +209,7 @@ Download the latest release from the [Releases](https://github.com/Coding-Meet/D
 ./gradlew :composeApp:runDistributable
 
 # Build release JVM installers for current OS (override version if needed)
-./gradlew :composeApp:packageReleaseDistributionForCurrentOS -PversionName=1.4.1
-
-# Build & test GraalVM native image
-./gradlew :composeApp:runGraalvmNative
-./gradlew :composeApp:packageGraalvmNativeDistributionForCurrentOS
+./gradlew :composeApp:packageReleaseDistributionForCurrentOS -PversionName=2.0.0
 ```
 
 ### 3. Publish a Release via GitHub Actions

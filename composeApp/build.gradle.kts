@@ -245,9 +245,4 @@ nucleus.application {
             }
         }
     }
-
-    graalvm {
-        isEnabled = true
-        imageName = "DevAnalyzer"
-    }
 }
