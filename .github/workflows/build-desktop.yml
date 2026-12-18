@@ -32,7 +32,7 @@ jobs:
             arch_label: windows-x64
 
           # Linux
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             format: linux
             arch_label: linux-amd64
 

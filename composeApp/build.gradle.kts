@@ -190,7 +190,7 @@ nucleus.application {
         homepage = "https://github.com/Coding-Meet/DevAnalyzer"
         includeAllModules = true
         cleanupNativeLibs = true
-        enableAotCache = System.getProperty("os.name").lowercase().contains("mac")
+        enableAotCache = false
         compressionLevel = CompressionLevel.Maximum
         description = "Deep insights into your development environment."
         vendor = "Meet"
