@@ -154,3 +154,8 @@
 -keep class org.freedesktop.dbus.** { *; }
 -keep class io.github.vinceglb.filekit.dialogs.platform.xdg.** { *; }
 -keepattributes Signature,InnerClasses,RuntimeVisibleAnnotations
+
+# Nucleus Framework JNI native bridges & callbacks (Tray, Window, Notifications, SystemColor, etc.)
+-keep class dev.nucleusframework.** { *; }
+-keepclassmembers class dev.nucleusframework.** { *; }
+-dontwarn dev.nucleusframework.**
