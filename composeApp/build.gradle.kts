@@ -175,6 +175,10 @@ compose {
 
 nucleus.application {
     mainClass = "com.meet.dev.analyzer.MainKt"
+    nucleusOptimization = true
+    nucleusOptimization {
+        lastJdk = false // Keep the configured JDK 25 toolchain in CI and local builds
+    }
     nativeDistributions {
         targetFormats(
             TargetFormat.Dmg, TargetFormat.Zip,       // macOS (Zip required for auto-update)
@@ -186,7 +190,7 @@ nucleus.application {
         homepage = "https://github.com/Coding-Meet/DevAnalyzer"
         includeAllModules = true
         cleanupNativeLibs = true
-        enableAotCache = true
+        enableAotCache = System.getProperty("os.name").lowercase().contains("mac")
         compressionLevel = CompressionLevel.Maximum
         description = "Deep insights into your development environment."
         vendor = "Meet"
@@ -206,6 +210,7 @@ nucleus.application {
         buildTypes.release.proguard {
             obfuscate = true
             optimize = true
+            consumerRules = true
             configurationFiles.from(project.file("compose-desktop.pro"))
         }
         val iconsRoot = project.file("src/jvmMain/resources/icons/")

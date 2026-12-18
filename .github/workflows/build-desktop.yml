@@ -13,7 +13,7 @@ jobs:
     name: Build for ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           # macOS ARM (Apple Silicon)
@@ -78,7 +78,7 @@ jobs:
 
       - name: Build native packages
         shell: bash
-        run: ./gradlew :composeApp:packageReleaseDistributionForCurrentOS --stacktrace --no-daemon
+        run: ./gradlew :composeApp:packageReleaseDistributionForCurrentOS --stacktrace --info --no-daemon
 
       # Upload artifacts (installers + zip + update feeds)
       - name: Upload artifact
