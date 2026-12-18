@@ -189,7 +189,7 @@ Download the latest release from the [Releases](https://github.com/Coding-Meet/D
   > ```
 - **Linux**: Install the `.deb` package or run the `.AppImage`:
   ```shell
-  sudo dpkg -i devanalyzer_1.4.1-1_amd64.deb
+  sudo dpkg -i devanalyzer-2.0.0-linux-amd64.deb
   ```
 
 ---
@@ -217,8 +217,8 @@ Download the latest release from the [Releases](https://github.com/Coding-Meet/D
 Pushing a `v*` tag triggers [build-desktop.yml](.github/workflows/build-desktop.yml), which builds macOS (`.dmg`, `.zip`), Windows (`.exe` NSIS), and Linux (`.deb`, `.AppImage`) packages along with `latest*.yml` auto-update feeds and creates a draft GitHub Release:
 
 ```shell
-git tag v1.4.1
-git push origin v1.4.1
+git tag v2.0.0
+git push origin v2.0.0
 ```
 
 Once the workflow finishes, review the draft release on GitHub and click **Publish release**.

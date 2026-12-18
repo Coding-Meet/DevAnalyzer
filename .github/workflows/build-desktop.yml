@@ -90,12 +90,8 @@ jobs:
             composeApp/build/compose/binaries/**/zip/*.zip
             composeApp/build/compose/binaries/**/nsis/*.exe
             composeApp/build/compose/binaries/**/deb/*.deb
-            composeApp/build/compose/binaries/**/appimage/*.AppImage
+            composeApp/build/compose/binaries/**/AppImage/*.AppImage
             composeApp/build/compose/binaries/**/latest*.yml
-            composeApp/build/compose/binaries/**/dmg/*.yml
-            composeApp/build/compose/binaries/**/nsis/*.yml
-            composeApp/build/compose/binaries/**/appimage/*.yml
-            composeApp/build/compose/binaries/**/deb/*.yml
 
   release:
     name: Create GitHub Release

@@ -10,7 +10,6 @@ import com.meet.dev.analyzer.utility.analytics.FailureReason
 import com.meet.dev.analyzer.utility.crash_report.AppLogger
 import com.meet.dev.analyzer.utility.crash_report.AppLogger.tagName
 import com.meet.dev.analyzer.utility.platform.FolderFileUtils.formatElapsedTime
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -18,7 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.io.IOException
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 class CleanBuildViewModel(
@@ -216,9 +214,6 @@ class CleanBuildViewModel(
                     }
 
                     if (success) deletedCount++ else failedCount++
-
-                    // Small delay to show progress
-                    delay(1.seconds)
                 }
             }
 
