@@ -8,6 +8,7 @@ import co.touchlab.kermit.Severity
 import co.touchlab.kermit.Tag
 import io.sentry.Sentry
 import java.net.SocketTimeoutException
+import kotlin.coroutines.cancellation.CancellationException
 
 class SentryLogWriter(
     private val minSeverity: Severity = Severity.Warn,
@@ -34,7 +35,7 @@ class SentryLogWriter(
     override fun isLoggable(tag: String, severity: Severity): Boolean = severity >= minSeverity
 
     override fun log(severity: Severity, message: String, tag: String, throwable: Throwable?) {
-        if (throwable is SocketTimeoutException) {
+        if (throwable is SocketTimeoutException || throwable is CancellationException) {
             return
         }
 

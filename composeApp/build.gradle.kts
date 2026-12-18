@@ -238,6 +238,7 @@ nucleus.application {
             iconFile.set(iconsRoot.resolve("app_logo.png"))
             shortcut = true
             appCategory = "Productivity"
+            debMaintainer = "Meet <meetb2602@gmail.com>"
             modules("jdk.security.auth")
             appImage {
                 compressionLevel = CompressionLevel.Normal
